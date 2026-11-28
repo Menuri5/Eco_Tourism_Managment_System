@@ -3,17 +3,18 @@ const { createAuthClient } = require('../config/supabaseClient');
 
 // Register
 const register = async (req, res) => {
-  const { name, email, password, country } = req.body;
+  const { name, email, password, country } = req.body || {};
 
   if (!name || !email || !password) {
     return res.status(400).json({ error: 'Name, email and password are required' });
   }
 
   try {
-    // 1. Create auth user (fresh client per call)
+    // 1. Auth user හදනවා (name, country metadata එක්ක, trigger එකට)
     const { data: authData, error: authError } = await createAuthClient().auth.signUp({
       email,
       password,
+      options: { data: { name, country } },
     });
 
     if (authError) {
@@ -22,10 +23,10 @@ const register = async (req, res) => {
 
     const userId = authData.user.id;
 
-    // 2. Insert profile row
+    // 2. Profile row එක (trigger එකෙන් හැදිලා ඇත්නම් upsert එකෙන් update වෙනවා)
     const { error: profileError } = await supabase
       .from('profiles')
-      .insert([{ id: userId, name, email, country, user_type: 'tourist' }]);
+      .upsert([{ id: userId, name, email, country, user_type: 'tourist' }], { onConflict: 'id' });
 
     if (profileError) {
       return res.status(400).json({ error: profileError.message });
@@ -42,14 +43,13 @@ const register = async (req, res) => {
 
 // Login
 const login = async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password } = req.body || {};
 
   if (!email || !password) {
     return res.status(400).json({ error: 'Email and password are required' });
   }
 
   try {
-    // 1. Sign in (fresh client per call, so the main client keeps the secret key)
     const { data, error } = await createAuthClient().auth.signInWithPassword({
       email,
       password,
@@ -59,7 +59,6 @@ const login = async (req, res) => {
       return res.status(401).json({ error: error.message });
     }
 
-    // 2. Get profile info
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
       .select('*')
@@ -96,9 +95,31 @@ const logout = async (req, res) => {
     return res.status(500).json({ error: err.message });
   }
 };
+
+// Refresh: refresh_token එකෙන් අලුත් session එකක්
+const refreshToken = async (req, res) => {
+  const { refresh_token } = req.body || {};
+
+  if (!refresh_token) {
+    return res.status(400).json({ error: 'refresh_token is required' });
+  }
+
+  try {
+    const { data, error } = await createAuthClient().auth.refreshSession({ refresh_token });
+
+    if (error || !data.session) {
+      return res.status(401).json({ error: 'Invalid or expired refresh token' });
+    }
+
+    return res.status(200).json({ session: data.session });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+};
+
 // Forgot password: reset link එක email එකට යවනවා
 const forgotPassword = async (req, res) => {
-  const { email } = req.body;
+  const { email } = req.body || {};
 
   if (!email) {
     return res.status(400).json({ error: 'Email is required' });
@@ -115,7 +136,7 @@ const forgotPassword = async (req, res) => {
       console.log('forgotPassword error:', error.message);
     }
 
-    // email එක තියෙනවද නැද්ද කියලා හෙළි නොවෙන්න හැමවිටම එකම පිළිතුර
+    // email එක තියෙනවද නැද්ද හෙළි නොවෙන්න හැමවිටම එකම පිළිතුර
     return res.status(200).json({
       message: 'If this email is registered, a password reset link has been sent.',
     });
@@ -124,10 +145,9 @@ const forgotPassword = async (req, res) => {
   }
 };
 
-// Reset password: email link එකෙන් ආපු token එකෙන් අලුත් password එක දානවා
-// (verifyToken middleware එක ඉස්සරහින් ධාවනය වෙනවා, req.user ලැබෙනවා)
+// Reset password: (verifyToken ඉස්සරහින් ධාවනය වෙලා req.user ලැබෙනවා)
 const resetPassword = async (req, res) => {
-  const { password } = req.body;
+  const { password } = req.body || {};
 
   if (!password || password.length < 8) {
     return res.status(400).json({ error: 'Password must be at least 8 characters' });
@@ -145,4 +165,5 @@ const resetPassword = async (req, res) => {
     return res.status(500).json({ error: err.message });
   }
 };
-module.exports = { register, login, logout, forgotPassword, resetPassword };
+
+module.exports = { register, login, logout, refreshToken, forgotPassword, resetPassword };
