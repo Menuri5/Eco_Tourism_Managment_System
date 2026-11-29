@@ -1,25 +1,45 @@
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const supabase = require('./config/supabaseClient');
+const { apiLimiter } = require('./middleware/rateLimiter');
 const authRoutes = require('./routes/authRoutes');
+const profileRoutes = require('./routes/profileRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 
 const app = express();
 
-app.use(cors());
-app.use(express.json());
+app.use(helmet());
+app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:5173' }));
+app.use(express.json({ limit: '10kb' }));
+app.use('/api', apiLimiter);
 
 app.get('/', (req, res) => {
   res.json({ message: 'EcoLanka API is running' });
 });
 
 app.get('/api/test-db', async (req, res) => {
-  const { data, error } = await supabase.auth.getSession();
-  if (error) {
-    return res.status(500).json({ connected: false, error: error.message });
-  }
+  const { error } = await supabase.auth.getSession();
+  if (error) return res.status(500).json({ connected: false, error: error.message });
   res.json({ connected: true, message: 'Supabase connected successfully' });
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/profile', profileRoutes);
+app.use('/api/admin/users', adminRoutes);
+
+// නොදන්නා route
+app.use((req, res) => {
+  res.status(404).json({ error: 'Route not found' });
+});
+
+// Error handler (කැඩුණු JSON body වලට stack trace වෙනුවට 400)
+app.use((err, req, res, next) => {
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Invalid JSON body' });
+  }
+  console.error(err);
+  res.status(500).json({ error: 'Internal server error' });
+});
 
 module.exports = app;
