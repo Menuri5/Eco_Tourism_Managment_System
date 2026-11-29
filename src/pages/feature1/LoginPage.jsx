@@ -27,37 +27,22 @@ export default function LoginPage() {
   const navigate = useNavigate();
 
   // Runs when the Sign in button is clicked (form submit)
-  const handleSubmit = (e) => {
-    // Stop the browser from reloading the page on form submit
-    e.preventDefault();
-    // Clear any old error message
-    setError('');
-    // Show the loading state on the button
-    setLoading(true);
+  const handleSubmit = async (e) => {
+  e.preventDefault();
+  setError('');
+  setLoading(true);
 
-    // login() is synchronous and returns { success, error }
-    const result = login(email, password);
-    if (result.success) {
-      // Route to role-appropriate dashboard
-      // Read the logged-in user saved in the browser's localStorage and convert it from JSON text to an object
-      const storedUser = JSON.parse(localStorage.getItem('ecolanka_user'));
-      // Admins go to the admin dashboard (?. avoids an error if storedUser is null)
-      if (storedUser?.role === 'admin') {
-        navigate('/admin/dashboard');
-      // Managers go to the manager dashboard
-      } else if (storedUser?.role === 'manager') {
-        navigate('/manager/dashboard');
-      // Everyone else (tourists) goes to the normal user dashboard
-      } else {
-        navigate('/dashboard');
-      }
-    } else {
-      // Login failed: show the error message and turn off the loading state
-      setError(result.error || 'Invalid credentials. Please try again.');
-      setLoading(false);
-    }
-  };
-
+  const result = await login(email, password);
+  if (result.success) {
+    const role = result.user.role;
+    if (role === 'admin') navigate('/admin/dashboard');
+    else if (role === 'manager') navigate('/manager/dashboard');
+    else navigate('/dashboard');
+  } else {
+    setError(result.error || 'Invalid credentials. Please try again.');
+    setLoading(false);
+  }
+};
   // Render the page. The outer div is a full-height light gray background with the content centered vertically
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
@@ -218,13 +203,7 @@ export default function LoginPage() {
             </div>
           </div>
           
-          {/* Demo credentials box - test accounts for each user role, visible to anyone who opens the page */}
-          <div className="mt-8 bg-blue-50 p-4 rounded-md text-sm text-blue-800 border border-blue-100">
-            <p className="font-semibold mb-1">Demo Credentials:</p>
-            <p>Tourist: sarah@example.com / tourist123</p>
-            <p>Admin: admin@ecolanka.lk / admin123</p>
-            <p>Manager: manager@ecolanka.lk / manager123</p>
-          </div>
+         
         </div>
       </div>
     </div>
