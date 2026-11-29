@@ -19,25 +19,28 @@ const AdminLoginPage = () => {
   // Stores the error message to show when login fails (empty = no error)
   const [error, setError] = useState('');
   // Get the login function from the auth context
-  const { login } = useAuth();
-  // Function used to redirect to another page
+  const { login, logout } = useAuth();
+    // Function used to redirect to another page
   const navigate = useNavigate();
 
   // Runs when the Sign In button is clicked (form submit)
-  const handleSubmit = (e) => {
-    // Stop the browser from reloading the page on form submit
+    const handleSubmit = async (e) => {
     e.preventDefault();
-    // Clear any old error message before trying again
     setError('');
 
-    // login() returns { success, error } — check before navigating
-    const result = login(email, password);
-    // If the email and password are correct, go to the admin dashboard
-    if (result.success) {
-      navigate('/admin/dashboard');
-    } else {
-      // Otherwise show the error from login(), or a default message if none was given
+    const result = await login(email, password);
+    if (!result.success) {
       setError(result.error || 'Invalid credentials. Please try again.');
+      return;
+    }
+
+    if (result.user.role === 'admin') {
+      navigate('/admin/dashboard');
+    } else if (result.user.role === 'manager') {
+      navigate('/manager/dashboard');
+    } else {
+      await logout();
+      setError('This account does not have admin access.');
     }
   };
 
@@ -129,15 +132,7 @@ const AdminLoginPage = () => {
             </div>
           </form>
 
-          {/* Demo credentials hint */}
-          {/* Shows test accounts for the demo - these login details are visible to anyone who opens the page */}
-          <div className="mt-6 bg-gray-700/50 p-4 rounded-md text-sm text-gray-300 border border-gray-600">
-            <p className="font-semibold mb-2 text-gray-200">Demo Credentials:</p>
-            {/* Admin test account */}
-            <p>Admin: <code className="text-cyan-400">admin@ecolanka.lk</code> / <code className="text-cyan-400">admin123</code></p>
-            {/* Manager test account */}
-            <p>Manager: <code className="text-cyan-400">manager@ecolanka.lk</code> / <code className="text-cyan-400">manager123</code></p>
-          </div>
+          
         </div>
       </div>
     </div>
