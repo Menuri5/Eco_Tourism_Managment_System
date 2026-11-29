@@ -338,17 +338,14 @@ export default function CampaignDetailPage() {
               {/* Email button — clicking opens the user's mail app,
                   thanks to the "mailto:" link */}
               
-                href={`mailto:${projectLead.email}`}
+              <a href={`mailto:${projectLead.email}`}
                 className="flex items-center justify-center gap-2 w-full bg-[#0a2e0a] hover:bg-green-900 text-white font-medium py-3 rounded-lg transition-colors text-sm"
               >
                 <HiOutlineEnvelope className="h-5 w-5" />
                 {projectLead.email}
               </a>
 
-              {/* Phone button — clicking opens the phone/dialer app,
-                  thanks to the "tel:" link. replace(/\s/g, '') strips
-                  out all spaces from the phone number
-                  (e.g. "+94 11 234 5678" -> "+94112345678") */}
+              <a
               
                 href={`tel:${projectLead.phone.replace(/\s/g, '')}`}
                 className="flex items-center justify-center gap-2 w-full border border-[#0a2e0a] text-[#0a2e0a] hover:bg-green-50 font-medium py-3 rounded-lg transition-colors text-sm"
