@@ -8,8 +8,7 @@ const getProfile = async (req, res) => {
 // PUT /api/profile : තමන්ගේ profile එක update කරන්න
 const updateProfile = async (req, res) => {
   // මේ fields විතරයි වෙනස් කරන්න පුළුවන් (user_type, email, id වෙනස් කරන්න බෑ)
-  const allowed = ['name', 'country', 'preferences', 'avatar_url'];
-  const updates = {};
+  const allowed = ['name', 'country', 'preferences', 'avatar_url', 'username', 'phone', 'address', 'bio'];  const updates = {};
 
   for (const key of allowed) {
     if (req.body[key] !== undefined) {
