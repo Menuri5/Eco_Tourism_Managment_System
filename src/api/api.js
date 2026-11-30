@@ -1,8 +1,12 @@
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 export const tokenStore = {
-  get access() { return localStorage.getItem('ecolanka_token'); },
-  get refresh() { return localStorage.getItem('ecolanka_refresh'); },
+  get access() {
+    return localStorage.getItem('ecolanka_token');
+  },
+  get refresh() {
+    return localStorage.getItem('ecolanka_refresh');
+  },
   set(session) {
     localStorage.setItem('ecolanka_token', session.access_token);
     localStorage.setItem('ecolanka_refresh', session.refresh_token);
@@ -14,16 +18,23 @@ export const tokenStore = {
   },
 };
 
-async function rawRequest(path, { method = 'GET', body, auth = true } = {}) {
+async function rawRequest(path, { method = 'GET', body, auth = true, token } = {}) {
   const headers = { 'Content-Type': 'application/json' };
-  if (auth && tokenStore.access) headers.Authorization = `Bearer ${tokenStore.access}`;
+  const bearer = token || (auth ? tokenStore.access : null);
+  if (bearer) headers.Authorization = `Bearer ${bearer}`;
+
   const res = await fetch(`${BASE_URL}${path}`, {
     method,
     headers,
     body: body ? JSON.stringify(body) : undefined,
   });
+
   let data = {};
-  try { data = await res.json(); } catch { /* empty body */ }
+  try {
+    data = await res.json();
+  } catch {
+    // empty or non-JSON body
+  }
   return { res, data };
 }
 
@@ -41,9 +52,11 @@ async function tryRefresh() {
 
 export async function apiRequest(path, options = {}) {
   let { res, data } = await rawRequest(path, options);
-  if (res.status === 401 && options.auth !== false && (await tryRefresh())) {
+
+  if (res.status === 401 && options.auth !== false && !options.token && (await tryRefresh())) {
     ({ res, data } = await rawRequest(path, options));
   }
+
   if (!res.ok) {
     const err = new Error(data.error || data.message || 'Something went wrong');
     err.status = res.status;
