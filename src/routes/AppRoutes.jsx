@@ -16,7 +16,7 @@ import RegisterPage from '../pages/feature1/RegisterPage';
 import VerifyEmailPage from '../pages/feature1/VerifyEmailPage';
 import ForgotPasswordPage from '../pages/feature1/ForgotPasswordPage';
 import NotFoundPage from '../pages/feature1/NotFoundPage';
-
+import ResetPasswordPage from '../pages/feature1/ResetPasswordPage';
 // ─── Tourist Pages ───
 import DashboardPage from '../pages/feature2/DashboardPage';
 import DestinationsPage from '../pages/feature3/DestinationsPage';
@@ -86,6 +86,7 @@ export default function AppRoutes() {
         <Route path="register" element={<RegisterPage />} />
         <Route path="verify-email" element={<VerifyEmailPage />} />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         {/* Support pages share the public layout */}
         <Route path="help" element={<HelpPage />} />

@@ -8,21 +8,30 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 // Key icon shown at the top of the card
 import { HiOutlineKey } from 'react-icons/hi2';
-
+import { apiRequest } from '../../api/api';
 // ForgotPasswordPage component - lets a user enter their email to get a reset link
 export default function ForgotPasswordPage() {
   // Stores the email the user types
   const [email, setEmail] = useState('');
   // false = show the form, true = show the success message
   const [submitted, setSubmitted] = useState(false);
-
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   // Runs when the "Send Reset Link" button is clicked
-  const handleSubmit = (e) => {
-    // Stop the page from reloading on form submit
+    const handleSubmit = async (e) => {
     e.preventDefault();
-    // Simulate API call
-    // No email is actually sent - this only switches the page to the success message
-    setSubmitted(true);
+    setError('');
+    setLoading(true);
+    try {
+      await apiRequest('/auth/forgot-password', {
+        method: 'POST', body: { email }, auth: false,
+      });
+      setSubmitted(true);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Render the page. The outer div is a full-height light gray background with the card centered vertically
@@ -51,7 +60,9 @@ export default function ForgotPasswordPage() {
 
               {/* Reset form - calls handleSubmit when submitted */}
               <form onSubmit={handleSubmit} className="space-y-6">
-                <div>
+                                {error && (
+                  <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md text-sm">{error}</div>
+                )}<div>
                   {/* sr-only hides the label on screen but keeps it for screen readers (accessibility) */}
                   <label htmlFor="email" className="sr-only">Email address</label>
                   {/* Controlled email input: value comes from the email state and updates it on every key press */}
