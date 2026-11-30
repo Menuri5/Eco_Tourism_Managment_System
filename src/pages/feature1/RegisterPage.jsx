@@ -8,7 +8,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 // Travel category list loaded from a local data file (used for the preference checkboxes)
 import { categories } from '../../data/categories';
-
+import { useAuth } from '../../context/AuthContext';
 // RegisterPage component - sign-up form for new users
 export default function RegisterPage() {
   // One state object that holds all the main form fields
@@ -23,6 +23,9 @@ export default function RegisterPage() {
   const [preferences, setPreferences] = useState([]);
   // Function used to redirect to another page
   const navigate = useNavigate();
+  const { register } = useAuth();
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   // One shared change handler for all inputs in formData
   const handleChange = (e) => {
@@ -47,13 +50,36 @@ export default function RegisterPage() {
   };
 
   // Runs when the Create Account button is clicked (form submit)
-  const handleSubmit = (e) => {
-    // Stop the browser from reloading the page on form submit
+    const handleSubmit = async (e) => {
     e.preventDefault();
-    // In a real app, API call would happen here
-    // For now, redirect to verify email
-    // Note: the form data is not saved and password / confirm password are not compared yet
-    navigate('/verify-email');
+    setError('');
+
+    if (formData.password !== formData.confirmPassword) {
+      setError('Passwords do not match');
+      return;
+    }
+    if (
+      formData.password.length < 8 ||
+      !/[A-Za-z]/.test(formData.password) ||
+      !/\d/.test(formData.password)
+    ) {
+      setError('Password must be at least 8 characters with letters and numbers');
+      return;
+    }
+
+    setLoading(true);
+    const result = await register({
+      name: formData.fullName,
+      email: formData.email,
+      password: formData.password,
+    });
+    setLoading(false);
+
+    if (result.success) {
+      navigate('/verify-email', { state: { email: formData.email } });
+    } else {
+      setError(result.error);
+    }
   };
 
   // Render the page. The outer div is a full-height light gray background with the content centered vertically
@@ -85,6 +111,11 @@ export default function RegisterPage() {
           {/* Registration form - calls handleSubmit when submitted */}
           <form className="space-y-6" onSubmit={handleSubmit}>
             {/* Full Name field */}
+                        {error && (
+              <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md text-sm">
+                {error}
+              </div>
+            )}
             <div>
               <label htmlFor="fullName" className="block text-sm font-medium text-gray-700">
                 Full Name
@@ -215,11 +246,13 @@ export default function RegisterPage() {
             {/* Submit button */}
             <div>
               {/* type="submit" makes this button submit the form, which runs handleSubmit */}
+              
               <button
                 type="submit"
-                className="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-eco-ocean hover:bg-cyan-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-eco-ocean transition-colors"
+                disabled={loading}
+                className="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-eco-ocean hover:bg-cyan-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-eco-ocean transition-colors disabled:opacity-70"
               >
-                Create Account
+                {loading ? 'Creating account...' : 'Create Account'}
               </button>
             </div>
           </form>
