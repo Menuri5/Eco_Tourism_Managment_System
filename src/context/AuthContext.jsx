@@ -1,81 +1,86 @@
-import { createContext, useContext, useState, useEffect } from 'react';
-import { users } from '../data/users';
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { apiRequest, tokenStore } from '../api/api';
 
-/**
- * Authentication Context
- * Provides user state, login/logout functions, and role-based access.
- * Uses localStorage for session persistence across page reloads.
- */
 const AuthContext = createContext(null);
 
+// Backend profile -> frontend user shape
+const ROLE_MAP = { tourist: 'tourist', admin: 'admin', system_manager: 'manager' };
+const mapUser = (p) => ({
+  ...p,
+  role: ROLE_MAP[p.user_type] || 'tourist',
+  avatar: p.avatar_url,
+});
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('ecolanka_user')); } catch { return null; }
+  });
   const [loading, setLoading] = useState(true);
 
-  // Restore session from localStorage on mount
+  const saveUser = (profile) => {
+    const u = mapUser(profile);
+    localStorage.setItem('ecolanka_user', JSON.stringify(u));
+    setUser(u);
+    return u;
+  };
+
+  // App open වෙනකොට token එක තාම valid ද බලනවා
   useEffect(() => {
-    const stored = localStorage.getItem('ecolanka_user');
-    if (stored) {
-      try {
-        setUser(JSON.parse(stored));
-      } catch {
-        localStorage.removeItem('ecolanka_user');
+    (async () => {
+      if (tokenStore.access) {
+        try {
+          const data = await apiRequest('/auth/me');
+          saveUser(data.user || data.profile || data);
+        } catch {
+          tokenStore.clear();
+          setUser(null);
+        }
+      } else {
+        setUser(null);
       }
-    }
-    setLoading(false);
+      setLoading(false);
+    })();
   }, []);
 
-  /**
-   * Authenticate a user by email and password.
-   * @param {string} email
-   * @param {string} password
-   * @returns {{ success: boolean, error?: string }}
-   */
-  const login = (email, password) => {
-    const found = users.find(
-      (u) => u.email === email && u.password === password
-    );
-    if (found) {
-      const userData = { ...found };
-      delete userData.password; // Don't store password in state
-      setUser(userData);
-      localStorage.setItem('ecolanka_user', JSON.stringify(userData));
-      return { success: true };
+  const login = async (email, password) => {
+    try {
+      const data = await apiRequest('/auth/login', {
+        method: 'POST', body: { email, password }, auth: false,
+      });
+      tokenStore.set(data.session);
+      const u = saveUser(data.user);
+      return { success: true, user: u };
+    } catch (e) {
+      return { success: false, error: e.message };
     }
-    return { success: false, error: 'Invalid email or password' };
   };
 
-  /** Log the current user out and clear session. */
-  const logout = () => {
+  const register = async ({ name, email, password, country }) => {
+    try {
+      const data = await apiRequest('/auth/register', {
+        method: 'POST', body: { name, email, password, country }, auth: false,
+      });
+      return { success: true, message: data.message };
+    } catch (e) {
+      return { success: false, error: e.message };
+    }
+  };
+
+  const logout = async () => {
+    try { await apiRequest('/auth/logout', { method: 'POST' }); } catch { /* ignore */ }
+    tokenStore.clear();
     setUser(null);
-    localStorage.removeItem('ecolanka_user');
   };
 
-  /** Check if the current user has a specific role. */
   const hasRole = (role) => user?.role === role;
-
-  /** Check if any user is authenticated. */
-  const isAuthenticated = !!user;
 
   return (
     <AuthContext.Provider
-      value={{ user, login, logout, hasRole, isAuthenticated, loading }}
+      value={{ user, login, register, logout, hasRole, isAuthenticated: !!user, loading }}
     >
       {children}
     </AuthContext.Provider>
   );
 }
 
-/**
- * Hook to access auth context.
- * @returns {{ user, login, logout, hasRole, isAuthenticated, loading }}
- */
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-}
-
-export default AuthContext;
+export const useAuth = () => useContext(AuthContext);
