@@ -165,5 +165,35 @@ const resetPassword = async (req, res) => {
     return res.status(500).json({ error: err.message });
   }
 };
+// POST /api/auth/change-password : දැන් password එක තහවුරු කරලා අලුත් එකට මාරු කරන්න
+const changePassword = async (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
 
-module.exports = { register, login, logout, refreshToken, forgotPassword, resetPassword };
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({ error: 'Current and new password are required' });
+  }
+  if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+    return res.status(400).json({ error: 'Password must be at least 8 characters with letters and numbers' });
+  }
+  if (currentPassword === newPassword) {
+    return res.status(400).json({ error: 'New password must be different from the current one' });
+  }
+
+  try {
+    const { error: signInError } = await createAuthClient().auth.signInWithPassword({
+      email: req.user.email,
+      password: currentPassword,
+    });
+    if (signInError) {
+      return res.status(400).json({ error: 'Current password is incorrect' });
+    }
+
+    const { error } = await supabase.auth.admin.updateUserById(req.user.id, { password: newPassword });
+    if (error) return res.status(400).json({ error: error.message });
+
+    return res.status(200).json({ message: 'Password changed successfully' });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+};
+module.exports = { register, login, logout, refreshToken, forgotPassword, resetPassword, changePassword };

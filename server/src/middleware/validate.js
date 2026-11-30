@@ -59,6 +59,10 @@ const validateProfileUpdate = (req, res, next) => {
   if (body.avatar_url !== undefined && !/^https?:\/\//.test(String(body.avatar_url))) {
     return res.status(400).json({ error: 'avatar_url must start with http:// or https://' });
   }
+    const limits = { username: 50, phone: 30, address: 200, bio: 500 };
+  for (const [key, max] of Object.entries(limits)) {
+    if (body[key] !== undefined) body[key] = clean(body[key]).slice(0, max);
+  }
   if (Array.isArray(body.preferences)) {
     body.preferences = body.preferences.slice(0, 20).map((p) => clean(p).slice(0, 50));
   }
