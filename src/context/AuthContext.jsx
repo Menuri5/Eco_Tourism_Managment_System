@@ -73,11 +73,10 @@ export function AuthProvider({ children }) {
   };
 
   const hasRole = (role) => user?.role === role;
-
+    const updateUser = (profile) => saveUser(profile);
   return (
     <AuthContext.Provider
-      value={{ user, login, register, logout, hasRole, isAuthenticated: !!user, loading }}
-    >
+      value={{ user, login, register, logout, updateUser, hasRole, isAuthenticated: !!user, loading }}    >
       {children}
     </AuthContext.Provider>
   );

@@ -1,24 +1,25 @@
 /**
  * ProfilePage - User profile and preferences settings.
  */
-import React, { useState } from 'react';
+import { apiRequest } from '../../api/api';
+import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { HiOutlineUser, HiOutlineEnvelope, HiOutlinePencil, HiOutlinePhone, HiOutlineMapPin } from 'react-icons/hi2';
-
 export default function ProfilePage() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
-
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState(null); // { type: 'success' | 'error', text }
 
   // Form state holding editable user profile information with fallback defaults
-  const [formData, setFormData] = useState({
+    const [formData, setFormData] = useState({
     name: user?.name || '',
-    username: user?.username || 'traveler_99',
+    username: user?.username || '',
     email: user?.email || '',
     phone: user?.phone || '',
     address: user?.address || '',
-    bio: user?.bio || 'Eco-travel enthusiast looking to explore the world sustainably.',
-    preferences: user?.preferences || ['Wildlife', 'Nature']
+    bio: user?.bio || '',
+    preferences: Array.isArray(user?.preferences) ? user.preferences : []
   });
 
   const [passwordData, setPasswordData] = useState({
@@ -46,11 +47,44 @@ export default function ProfilePage() {
    * Persists updated profile info (mock save) and exits edit mode
    */
 
-  const handleSave = () => {
-    // In real app, call API to save profile details and password
-    setIsEditing(false);
-  };
+    const handleSave = async () => {
+    setMessage(null);
+    const { currentPassword, newPassword, confirmPassword } = passwordData;
+    const changingPassword = currentPassword || newPassword || confirmPassword;
 
+    if (changingPassword) {
+      if (!currentPassword || !newPassword) {
+        return setMessage({ type: 'error', text: 'Enter your current and new password' });
+      }
+      if (newPassword !== confirmPassword) {
+        return setMessage({ type: 'error', text: 'New passwords do not match' });
+      }
+    }
+
+    setSaving(true);
+    try {
+      if (changingPassword) {
+        await apiRequest('/auth/change-password', {
+          method: 'POST',
+          body: { currentPassword, newPassword },
+        });
+        setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      }
+
+      const { name, username, phone, address, bio, preferences } = formData;
+      const res = await apiRequest('/profile', {
+        method: 'PUT',
+        body: { name, username, phone, address, bio, preferences },
+      });
+      updateUser(res.user);
+      setMessage({ type: 'success', text: 'Profile updated successfully' });
+      setIsEditing(false);
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message });
+    } finally {
+      setSaving(false);
+    }
+  };
   /**
    * Translates internal role keys into friendly UI labels
    */
@@ -95,6 +129,15 @@ export default function ProfilePage() {
 
           {/* Profile Card Body */}
         <div className="pt-16 p-8">
+                    {message && (
+            <div className={`mb-6 px-4 py-3 rounded-md text-sm border ${
+              message.type === 'success'
+                ? 'bg-green-50 border-green-200 text-green-700'
+                : 'bg-red-50 border-red-200 text-red-600'
+            }`}>
+              {message.text}
+            </div>
+          )}
           {isEditing ? (
             /*Edit form mode*/
             <div className="space-y-6">
@@ -109,8 +152,7 @@ export default function ProfilePage() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                  <input type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-ocean focus:outline-none" />
-                </div>
+<input type="email" value={formData.email} readOnly className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed" />                </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
                   <input type="tel" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-ocean focus:outline-none" placeholder="+94 77 123 4567" />
@@ -164,7 +206,7 @@ export default function ProfilePage() {
               {/* Form Action Controls: Cancel and Save */}
               <div className="flex justify-end space-x-3 pt-6 border-t border-gray-100">
                 <button onClick={() => setIsEditing(false)} className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50">Cancel</button>
-                <button onClick={handleSave} className="px-6 py-2 bg-eco-ocean text-white rounded-lg font-medium hover:bg-cyan-800">Save Changes</button>
+                <button onClick={handleSave} disabled={saving}className="px-6 py-2 bg-eco-ocean text-white rounded-lg font-medium hover:bg-cyan-800">Save Changes</button>
               </div>
             </div>
           ) : (
