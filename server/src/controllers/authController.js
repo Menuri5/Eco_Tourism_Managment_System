@@ -14,8 +14,10 @@ const register = async (req, res) => {
     const { data: authData, error: authError } = await createAuthClient().auth.signUp({
       email,
       password,
-      options: { data: { name, country } },
-    });
+      options: {
+        data: { name, country },
+        emailRedirectTo: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/verify-email`,
+      },    });
 
     if (authError) {
       return res.status(400).json({ error: authError.message });

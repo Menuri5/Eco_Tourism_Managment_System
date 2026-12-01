@@ -24,6 +24,11 @@ export default function LoginPage() {
   // Get the login function from the auth context
   const { login } = useAuth();
   // Function used to redirect to another page
+            {location.state?.message && !error && (
+            <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-md mb-6 text-sm">
+              {location.state.message}
+            </div>
+        )}
   const navigate = useNavigate();
 
   // Runs when the Sign in button is clicked (form submit)
