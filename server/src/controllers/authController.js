@@ -17,10 +17,19 @@ const register = async (req, res) => {
       options: {
         data: { name, country },
         emailRedirectTo: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/verify-email`,
-      },    });
+      },
+    });
 
     if (authError) {
       return res.status(400).json({ error: authError.message });
+    }
+
+    // Email already registered: Supabase returns a fake user with no identities
+    if (
+      !authData?.user ||
+      (Array.isArray(authData.user.identities) && authData.user.identities.length === 0)
+    ) {
+      return res.status(409).json({ error: 'This email is already registered. Please log in.' });
     }
 
     const userId = authData.user.id;
