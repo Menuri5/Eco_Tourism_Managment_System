@@ -72,6 +72,10 @@ export default function RegisterPage() {
       name: formData.fullName,
       email: formData.email,
       password: formData.password,
+      // send category names (not ids) so they are readable in the profile
+      preferences: preferences
+        .map((id) => categories.find((c) => c.id === id)?.name)
+        .filter(Boolean),
     });
     setLoading(false);
 

@@ -55,16 +55,16 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const register = async ({ name, email, password, country }) => {
-    try {
-      const data = await apiRequest('/auth/register', {
-        method: 'POST', body: { name, email, password, country }, auth: false,
-      });
-      return { success: true, message: data.message };
-    } catch (e) {
-      return { success: false, error: e.message };
-    }
-  };
+  const register = async ({ name, email, password, country, preferences }) => {
+  try {
+    const data = await apiRequest('/auth/register', {
+      method: 'POST', body: { name, email, password, country, preferences }, auth: false,
+    });
+    return { success: true, message: data.message };
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
+};
 
   const logout = async () => {
     try { await apiRequest('/auth/logout', { method: 'POST' }); } catch { /* ignore */ }
