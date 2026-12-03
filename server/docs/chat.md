@@ -35,7 +35,7 @@ Response:
   "data": {
     "reply": "Yala National Park has the highest leopard density in the world...",
     "refused": false,
-    "model": "gemini-2.5-flash"
+    "model": "gemini-3.5-flash-lite"
   }
 }
 ```
@@ -46,7 +46,7 @@ Whether the live assistant is available, so a client can decide up front whether
 to show it:
 
 ```json
-{ "data": { "configured": true, "model": "gemini-2.5-flash" } }
+{ "data": { "configured": true, "model": "gemini-3.5-flash-lite" } }
 ```
 
 ## Errors
@@ -56,16 +56,30 @@ to show it:
 | 400 | `message` missing, empty, or over 1000 characters | `{ "error": "Message is required" }` |
 | 429 | Local rate limit hit, or the provider's quota is exhausted | `{ "error": "..." }` |
 | 502 | Provider unreachable, timed out (15s), or returned an error | `{ "error": "Chat assistant is unavailable" }` |
-| 503 | `GEMINI_API_KEY` not set, or the provider rejected the key | `{ "error": "...", "configured": false }` |
+| 503 | `GEMINI_API_KEY` not set, the provider rejected the key, or the model id is not available to that key | `{ "error": "...", "configured": false }` |
 
 A safety block is **not** an error: the provider returns HTTP 200 with no
 candidate, and the service turns that into a normal reply with `refused: true`.
+
+## Model
+
+Defaults to `gemini-3.5-flash-lite`. Google's model docs name "Gemini 4 Hydrogen
+or 3.5 Flash-Lite" for new projects; `gemini-2.5-flash` is deprecated and API
+calls to it are auto-routed to `gemini-3.5-flash-lite`, so it is not used here.
+Set `GEMINI_MODEL` to move to a stronger model such as `gemini-4-hydrogen`.
+
+To see exactly which models a key can reach:
+
+```
+curl -s -H "x-goog-api-key: $GEMINI_API_KEY" \
+  https://generativelanguage.googleapis.com/v1beta/models
+```
 
 ## Configuration
 
 ```
 GEMINI_API_KEY=...          # free tier: https://aistudio.google.com/apikey
-GEMINI_MODEL=gemini-2.5-flash   # optional override
+GEMINI_MODEL=gemini-3.5-flash-lite   # optional override
 ```
 
 With no key the feature degrades instead of breaking: `/api/chat` returns 503
@@ -90,5 +104,5 @@ editing the request body and response parsing in that one file.
 
 ## Tests
 
-`tests/chat.test.js` (26 tests) stubs `fetchImpl` and the catalogue loader, so the
+`tests/chat.test.js` (27 tests) stubs `fetchImpl` and the catalogue loader, so the
 suite needs no API key, no network call and no database.

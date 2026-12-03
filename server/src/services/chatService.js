@@ -13,9 +13,12 @@ const supabase = require('../config/supabaseClient');
 
 const BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 
-// Flash is the cheapest tier and the one the free quota targets. Overridable so
-// a deployment can move to a stronger model without a code change.
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+// Flash-Lite is the cheap, fast tier, which suits short chat replies on a free
+// quota. Google's model docs name "Gemini 4 Hydrogen or 3.5 Flash-Lite" for new
+// projects; gemini-2.5-flash is deprecated and auto-routes here anyway.
+// Overridable so a deployment can move to a stronger model (e.g.
+// gemini-4-hydrogen) without a code change.
+const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 
 const MAX_OUTPUT_TOKENS = 512;   // replies are meant to be two or three sentences
 const MAX_HISTORY_TURNS = 10;    // cap how much context one conversation can grow to
@@ -163,6 +166,9 @@ const reply = async (message, history = [], user = {}, deps = {}) => {
 
   if (res.status === 401 || res.status === 403) {
     throw fail('Chat provider rejected the API key', 503);
+  }
+  if (res.status === 404) {
+    throw fail(`Chat model "${MODEL}" is not available to this API key`, 503);
   }
   if (res.status === 429) {
     throw fail('Chat assistant is busy, please try again in a moment', 429);
