@@ -14,6 +14,7 @@ const guideRoutes = require('./routes/guideRoutes');
 const campaignRoutes = require('./routes/campaignRoutes');
 const stayRoutes = require('./routes/stayRoutes');
 const recommendationRoutes = require('./routes/recommendationRoutes');
+const chatRoutes = require('./routes/chatRoutes');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -46,6 +47,7 @@ app.use('/api/guides', guideRoutes);
 app.use('/api/campaigns', campaignRoutes);
 app.use('/api/stays', stayRoutes);
 app.use('/api/recommendations', recommendationRoutes);
+app.use('/api/chat', chatRoutes);
 
 // à¶±à·œà¶¯à¶±à·Šà¶±à· route
 app.use((req, res) => {

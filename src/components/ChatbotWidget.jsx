@@ -1,18 +1,19 @@
 /**
  * ChatbotWidget component
+ *
+ * The floating EcoLanka assistant. All conversation state lives in ChatContext,
+ * so the history survives navigation and is shared with the chat history page.
+ * Replies come from the live AI assistant (POST /api/chat), which is grounded in
+ * the real destinations, guides and campaigns; if that is unavailable the context
+ * falls back to the built-in keyword replies.
  */
 import React, { useState, useRef, useEffect } from 'react';
 import { HiChatBubbleOvalLeftEllipsis, HiXMark, HiPaperAirplane } from 'react-icons/hi2';
 // icons: chat bubble icon, X (close) icon, paper airplane (send) icon
+import { useChat } from '../context/ChatContext';
 
 export default function ChatbotWidget() {
-  // Is the chat window open or collapsed (just the bubble)?
-  const [isOpen, setIsOpen] = useState(false);
-
-  // List of all messages in the conversation (starts with 1 bot greeting)
-  const [messages, setMessages] = useState([
-    { id: 1, text: "Hello! I'm your EcoLanka Assistant. How can I help you plan your trip today?", isBot: true }
-  ]);
+  const { isOpen, messages, isTyping, openChat, closeChat, sendMessage } = useChat();
 
   // What the user is currently typing in the input box
   const [inputValue, setInputValue] = useState('');
@@ -28,25 +29,15 @@ export default function ChatbotWidget() {
   // Every time messages change OR chat opens, scroll to bottom automatically
   useEffect(() => {
     scrollToBottom();
-  }, [messages, isOpen]);
+  }, [messages, isTyping, isOpen]);
 
   // Called when user submits the message form (presses Enter or clicks send)
   const handleSend = (e) => {
     e.preventDefault(); // stop page from reloading (default form behavior)
-    if (!inputValue.trim()) return; // ignore empty/whitespace-only messages
-    
-    // 1. Add the user's own message to the chat immediately
-    const userMsg = { id: Date.now(), text: inputValue, isBot: false };
-    setMessages(prev => [...prev, userMsg]);
+    if (!inputValue.trim() || isTyping) return; // ignore empty messages and double sends
+
+    sendMessage(inputValue); // context appends the user message, then the reply
     setInputValue(''); // clear the input box
-    
-    // 2. Fake a bot reply after 1 second delay (NOT a real AI call yet — hardcoded response)
-    setTimeout(() => {
-      setMessages(prev => [
-        ...prev, 
-        { id: Date.now(), text: "I can help you find eco-friendly destinations or answer questions about our conservation efforts.", isBot: true }
-      ]);
-    }, 1000);
   };
 
   return (
@@ -57,11 +48,12 @@ export default function ChatbotWidget() {
       {/* ---- STATE 1: Collapsed - just a round floating button ---- */}
       {!isOpen && (
         <button
-          onClick={() => setIsOpen(true)} // clicking opens the chat window
+          onClick={openChat} // clicking opens the chat window
+          aria-label="Open EcoLanka Assistant"
           className="relative bg-eco-forest hover:bg-green-700 text-white rounded-full p-4 shadow-lg transition-transform hover:scale-105"
         >
           <HiChatBubbleOvalLeftEllipsis className="h-7 w-7" />
-          
+
           {/* small green "online/notification" dot, top-right of the button */}
           {/* the ping animation makes it pulse outward, like a notification alert */}
           <span className="absolute top-1 right-1 flex h-3 w-3">
@@ -74,25 +66,25 @@ export default function ChatbotWidget() {
       {/* ---- STATE 2: Expanded - full chat window ---- */}
       {isOpen && (
         <div className="bg-white rounded-xl shadow-2xl w-80 h-96 flex flex-col overflow-hidden border border-gray-200 animate-in slide-in-from-bottom-5">
-          
+
           {/* Header bar with title + close button */}
           <div className="bg-eco-forest text-white px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <HiChatBubbleOvalLeftEllipsis className="h-5 w-5" />
               <span className="font-semibold">EcoLanka Assistant</span>
             </div>
-            <button onClick={() => setIsOpen(false)} className="hover:bg-green-700 p-1 rounded transition-colors">
+            <button onClick={closeChat} aria-label="Close chat" className="hover:bg-green-700 p-1 rounded transition-colors">
               <HiXMark className="h-5 w-5" /> {/* closes chat window, back to bubble */}
             </button>
           </div>
 
           {/* Scrollable message list */}
           <div className="flex-1 p-4 overflow-y-auto bg-gray-50 flex flex-col gap-3 scrollbar-thin scrollbar-thumb-gray-300">
-            {messages.map(msg => (
-              <div 
-                key={msg.id} 
-                className={`max-w-[80%] rounded-lg p-3 text-sm ${
-                  msg.isBot 
+            {messages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`max-w-[80%] rounded-lg p-3 text-sm whitespace-pre-wrap ${
+                  msg.sender === 'bot'
                     ? 'bg-white border border-gray-200 text-gray-800 self-start'  // bot message: white bubble, left side
                     : 'bg-eco-ocean text-white self-end'                          // user message: blue bubble, right side
                 }`}
@@ -100,6 +92,16 @@ export default function ChatbotWidget() {
                 {msg.text}
               </div>
             ))}
+
+            {/* Three bouncing dots while the assistant is composing a reply */}
+            {isTyping && (
+              <div className="bg-white border border-gray-200 rounded-lg p-3 self-start flex gap-1" aria-label="Assistant is typing">
+                <span className="h-2 w-2 bg-gray-400 rounded-full animate-bounce" />
+                <span className="h-2 w-2 bg-gray-400 rounded-full animate-bounce [animation-delay:150ms]" />
+                <span className="h-2 w-2 bg-gray-400 rounded-full animate-bounce [animation-delay:300ms]" />
+              </div>
+            )}
+
             {/* invisible anchor div — scrollIntoView() targets this to auto-scroll down */}
             <div ref={messagesEndRef} />
           </div>
@@ -111,12 +113,14 @@ export default function ChatbotWidget() {
                 type="text"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)} // update state on every keystroke (controlled input)
-                placeholder="Type a message..."
-                className="w-full pl-3 pr-10 py-2 bg-gray-100 border-transparent rounded-lg text-sm focus:ring-2 focus:ring-eco-forest focus:bg-white focus:border-transparent outline-none"
+                placeholder={isTyping ? 'Thinking…' : 'Type a message...'}
+                disabled={isTyping}
+                maxLength={1000}
+                className="w-full pl-3 pr-10 py-2 bg-gray-100 border-transparent rounded-lg text-sm focus:ring-2 focus:ring-eco-forest focus:bg-white focus:border-transparent outline-none disabled:opacity-60"
               />
-              <button 
+              <button
                 type="submit"
-                disabled={!inputValue.trim()} // send button disabled if input is empty
+                disabled={!inputValue.trim() || isTyping} // disabled while empty or awaiting a reply
                 className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-eco-forest disabled:text-gray-400 hover:text-green-700 transition-colors"
               >
                 <HiPaperAirplane className="h-5 w-5" />
