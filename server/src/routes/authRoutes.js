@@ -16,7 +16,9 @@ router.post('/logout', verifyToken, logout);
 router.post('/refresh', refreshToken);
 router.post('/forgot-password', authLimiter, validateEmail, forgotPassword);
 router.post('/reset-password', verifyToken, validatePassword, resetPassword);
-router.post('/change-password', verifyToken, changePassword);
+// Verifies the current password, so it is a password-guessing oracle for
+// anyone holding a token: same strict limit as login.
+router.post('/change-password', authLimiter, verifyToken, changePassword);
 router.get('/me', verifyToken, (req, res) => {
   res.json({ user: req.user });
 });

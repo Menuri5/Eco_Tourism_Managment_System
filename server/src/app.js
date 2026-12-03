@@ -30,7 +30,12 @@ app.get('/', (req, res) => {
 });
 
 app.get('/api/test-db', async (req, res) => {
-  const { error } = await supabase.auth.getSession();
+  // auth.getSession() only reads local state: it returns no error even when the
+  // API key is wrong, so it reported a healthy database while every data route
+  // failed. A real read is the only honest check.
+  const { error } = await supabase
+    .from('categories')
+    .select('id', { count: 'exact', head: true });
   if (error) return res.status(500).json({ connected: false, error: error.message });
   res.json({ connected: true, message: 'Supabase connected successfully' });
 });
