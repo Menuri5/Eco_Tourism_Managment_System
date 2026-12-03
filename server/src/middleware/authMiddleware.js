@@ -11,14 +11,11 @@ const verifyToken = async (req, res, next) => {
   // "Bearer " කොටස කපලා, අකුරු අතරේ ඇති අමතර spaces/quotes ඉවත් කරනවා
   const token = authHeader.slice(7).trim().replace(/^"|"$/g, '');
 
-  // DEBUG: token එක හරි හැඩේටද බලන්න
-  
 
   try {
     const { data, error } = await supabase.auth.getUser(token);
 
     if (error || !data || !data.user) {
-      // DEBUG: Supabase දුන්න හරි හේතුව
       return res.status(401).json({ error: 'Invalid or expired token' });
     }
 
