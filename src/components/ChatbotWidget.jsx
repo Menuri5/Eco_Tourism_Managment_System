@@ -12,6 +12,22 @@ import { HiChatBubbleOvalLeftEllipsis, HiXMark, HiPaperAirplane } from 'react-ic
 // icons: chat bubble icon, X (close) icon, paper airplane (send) icon
 import { useChat } from '../context/ChatContext';
 
+/**
+ * Renders **bold** spans as real bold text.
+ *
+ * Both the canned replies and the AI's answers use light markdown, and showing
+ * raw asterisks in a chat bubble looks broken. Split rather than injecting HTML,
+ * so model output is never treated as markup.
+ */
+function FormattedText({ text }) {
+  return String(text)
+    .split(/(\*\*[^*]+\*\*)/g)
+    .filter(Boolean)
+    .map((part, i) => (part.startsWith('**') && part.endsWith('**')
+      ? <strong key={i}>{part.slice(2, -2)}</strong>
+      : <span key={i}>{part}</span>));
+}
+
 export default function ChatbotWidget() {
   const { isOpen, messages, isTyping, openChat, closeChat, sendMessage } = useChat();
 
@@ -89,7 +105,7 @@ export default function ChatbotWidget() {
                     : 'bg-eco-ocean text-white self-end'                          // user message: blue bubble, right side
                 }`}
               >
-                {msg.text}
+                <FormattedText text={msg.text} />
               </div>
             ))}
 
