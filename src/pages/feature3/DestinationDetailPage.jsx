@@ -1,31 +1,73 @@
 /**
  * DestinationDetailPage - Comprehensive view of a single destination.
  */
-import React, { useState, useMemo } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import React, { useState, useMemo, useEffect } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useDestinations, useGuides } from '../../context/GlobalDataContext';
-import { reviews as initialReviews } from '../../data/reviews';
-import { HiOutlineMapPin, HiStar, HiOutlineCheckCircle, HiOutlineShieldCheck, HiOutlineGlobeAlt, HiCheckCircle, HiOutlinePhone, HiOutlineEnvelope, HiOutlineUser } from 'react-icons/hi2';
+import { useAuth } from '../../context/AuthContext';
+import { apiRequest } from '../../api/api';
+import { HiOutlineMapPin, HiStar, HiOutlineCheckCircle, HiOutlineShieldCheck, HiOutlineGlobeAlt, HiCheckCircle, HiOutlinePhone, HiOutlineEnvelope, HiOutlineUser, HiHeart, HiOutlineHeart } from 'react-icons/hi2';
+
+// API review row -> shape used by this page
+const mapReview = (r) => ({
+  id: r.id,
+  userName: r.user_name,
+  avatar: r.avatar,
+  rating: r.rating,
+  title: r.title,
+  text: r.text,
+  date: r.review_date,
+});
 
 export default function DestinationDetailPage() {
   // 1. Get destination ID from URL params and fetch data contexts
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const { destinations } = useDestinations();
   const { guides } = useGuides();
   const dest = destinations.find(d => d.id === parseInt(id));
 
-  // 2. Local state for reviews and review submission handling
-  const [reviews, setReviews] = useState(
-    initialReviews.filter(r => r.destinationId === parseInt(id))
-  );
+  // 2. Reviews come from the API (approved ones only); new reviews wait for moderation
+  const [reviews, setReviews] = useState([]);
   const [newReview, setNewReview] = useState({ rating: 5, text: '', title: '' });
-  const [reviewSubmitted, setReviewSubmitted] = useState(false);
+  const [reviewMessage, setReviewMessage] = useState(null); // { type: 'success' | 'error', text }
+  const [submitting, setSubmitting] = useState(false);
+  const [isFavourite, setIsFavourite] = useState(false);
 
-  // 3. Calculate average rating dynamically using useMemo for performance optimization
-  const avgRating = useMemo(() => {
-    if (!reviews.length) return dest?.rating || 0;
-    return (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1);
-  }, [reviews, dest]);
+  useEffect(() => {
+    let cancelled = false;
+    apiRequest(`/destinations/${id}/reviews?limit=50`, { auth: false })
+      .then((res) => { if (!cancelled) setReviews(res.data.map(mapReview)); })
+      .catch(() => { if (!cancelled) setReviews([]); });
+    return () => { cancelled = true; };
+  }, [id]);
+
+  // Is this destination already one of the user's favourites?
+  useEffect(() => {
+    if (!isAuthenticated) { setIsFavourite(false); return undefined; }
+    let cancelled = false;
+    apiRequest('/favourites')
+      .then((res) => { if (!cancelled) setIsFavourite(res.data.some((f) => f.destination_id === parseInt(id))); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [id, isAuthenticated]);
+
+  // 3. Match relevant local guides based on destination name or location keywords
+  const relatedGuides = useMemo(() => {
+    if (!dest) return [];
+    const destNameWords = dest.name.toLowerCase().split(' ');
+    const destLocationWords = dest.location.toLowerCase().split(/[,\s]+/);
+
+    const matched = guides.filter(g => {
+      const gLoc = g.location.toLowerCase();
+      return destNameWords.some(w => w.length > 3 && gLoc.includes(w)) ||
+             destLocationWords.some(w => w.length > 3 && gLoc.includes(w));
+    });
+
+    // Fallback to top-rated guides if no specific match is found
+    return matched.length > 0 ? matched.slice(0, 3) : [...guides].sort((a, b) => b.rating - a.rating).slice(0, 3);
+  }, [dest, guides]);
 
   // 4. Fallback view if destination is not found
   if (!dest) {
@@ -35,43 +77,42 @@ export default function DestinationDetailPage() {
     </div>;
   }
 
-  // 5. Match relevant local guides based on destination name or location keywords
-  const relatedGuides = useMemo(() => {
-    const destNameWords = dest.name.toLowerCase().split(' ');
-    const destLocationWords = dest.location.toLowerCase().split(/[,\s]+/);
-    
-    const matched = guides.filter(g => {
-      const gLoc = g.location.toLowerCase();
-      return destNameWords.some(w => w.length > 3 && gLoc.includes(w)) || 
-             destLocationWords.some(w => w.length > 3 && gLoc.includes(w));
-    });
-    
-    // Fallback to top-rated guides if no specific match is found
-    return matched.length > 0 ? matched.slice(0, 3) : guides.sort((a,b) => b.rating - a.rating).slice(0, 3);
-  }, [dest]);
+  // Rating and review count come from the destination (kept up to date when reviews are approved)
+  const avgRating = Number(dest.rating || 0).toFixed(1);
 
-  // 6. Find similar destinations under the same category
+  // 5. Find similar destinations under the same category
   const relatedDestinations = destinations.filter(d => d.categoryId === dest.categoryId && d.id !== dest.id).slice(0, 3);
 
-  // 7. Handler to submit a new user review
-  const handleSubmitReview = (e) => {
+  // 6. Save / remove this destination from the user's favourites
+  const toggleFavourite = async () => {
+    if (!isAuthenticated) { navigate('/login'); return; }
+    const next = !isFavourite;
+    setIsFavourite(next);
+    try {
+      await apiRequest(`/favourites/${dest.id}`, { method: next ? 'POST' : 'DELETE' });
+    } catch {
+      setIsFavourite(!next);
+    }
+  };
+
+  // 7. Submit a new review (saved as "pending" until a moderator approves it)
+  const handleSubmitReview = async (e) => {
     e.preventDefault();
     if (!newReview.text.trim() || !newReview.title.trim()) return;
-
-    const review = {
-      id: `new-${Date.now()}`,
-      destinationId: dest.id,
-      userName: 'You',
-      avatar: 'https://picsum.photos/seed/current-user/100/100',
-      rating: newReview.rating,
-      title: newReview.title,
-      text: newReview.text,
-      date: new Date().toISOString().split('T')[0],
-    };
-    setReviews((prev) => [review, ...prev]);
-    setNewReview({ rating: 5, text: '', title: '' });
-    setReviewSubmitted(true);
-    setTimeout(() => setReviewSubmitted(false), 3000);
+    setSubmitting(true);
+    setReviewMessage(null);
+    try {
+      const res = await apiRequest(`/destinations/${dest.id}/reviews`, {
+        method: 'POST',
+        body: { rating: newReview.rating, title: newReview.title.trim(), text: newReview.text.trim() },
+      });
+      setNewReview({ rating: 5, text: '', title: '' });
+      setReviewMessage({ type: 'success', text: res.message || 'Thank you! Your review will appear after moderation.' });
+    } catch (err) {
+      setReviewMessage({ type: 'error', text: err.message });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // 8. Generate Google Maps iframe source URL using coordinates
@@ -98,7 +139,7 @@ export default function DestinationDetailPage() {
             <div className="bg-gray-50 px-4 py-2 rounded-lg inline-flex items-center border border-gray-200">
               <HiStar className="text-amber-400 mr-2 text-xl" />
               <span className="text-gray-800 font-bold text-xl">{avgRating}</span>
-              <span className="text-gray-500 text-sm ml-2">({reviews.length} reviews)</span>
+              <span className="text-gray-500 text-sm ml-2">({dest.reviewCount} reviews)</span>
             </div>
           </div>
           
@@ -136,7 +177,7 @@ export default function DestinationDetailPage() {
               <div className="bg-white/10 backdrop-blur-md px-4 py-2 rounded-lg inline-flex items-center border border-white/20">
                 <HiStar className="text-amber-400 mr-2 text-xl" />
                 <span className="text-white font-bold text-xl">{avgRating}</span>
-                <span className="text-white/80 text-sm ml-2">({reviews.length} reviews)</span>
+                <span className="text-white/80 text-sm ml-2">({dest.reviewCount} reviews)</span>
               </div>
             </div>
           </div>
@@ -177,7 +218,7 @@ export default function DestinationDetailPage() {
                 <div key={activity.id} className="border border-gray-100 p-4 rounded-lg flex justify-between items-center bg-gray-50 hover:bg-cyan-50 transition-colors">
                   <div>
                     <h3 className="font-bold text-gray-800">{activity.name}</h3>
-                    <p className="text-sm text-gray-500">{activity.duration} • {activity.difficulty}</p>
+                    <p className="text-sm text-gray-500">{activity.duration} Ã¢â‚¬Â¢ {activity.difficulty}</p>
                   </div>
                   <div className="text-right">
                     <p className="font-bold text-eco-ocean">${activity.price}</p>
@@ -219,11 +260,20 @@ export default function DestinationDetailPage() {
             {/* Review submission form */}
             <div className="bg-gray-50 rounded-xl p-5 mb-8 border border-gray-100">
               <h3 className="font-medium text-gray-800 mb-3">Write a Review</h3>
-              {reviewSubmitted && (
-                <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-2.5 rounded-lg mb-3 text-sm flex items-center">
-                  <HiCheckCircle className="h-5 w-5 mr-2" />
-                  Your review has been submitted! Thank you.
+              {reviewMessage && (
+                <div className={`px-4 py-2.5 rounded-lg mb-3 text-sm flex items-center border ${
+                  reviewMessage.type === 'success'
+                    ? 'bg-green-50 border-green-200 text-green-700'
+                    : 'bg-red-50 border-red-200 text-red-600'
+                }`}>
+                  {reviewMessage.type === 'success' && <HiCheckCircle className="h-5 w-5 mr-2" />}
+                  {reviewMessage.text}
                 </div>
+              )}
+              {!isAuthenticated && (
+                <p className="text-sm text-gray-600 mb-3">
+                  Please <Link to="/login" className="text-eco-ocean font-medium hover:underline">log in</Link> to write a review.
+                </p>
               )}
               <form onSubmit={handleSubmitReview}>
                 {/* Interactive star rating picker */}
@@ -265,9 +315,10 @@ export default function DestinationDetailPage() {
                 />
                 <button
                   type="submit"
-                  className="mt-3 bg-eco-ocean hover:bg-cyan-800 text-white text-sm font-medium rounded-lg px-6 py-2.5 transition-colors"
+                  disabled={submitting || !isAuthenticated}
+                  className="mt-3 disabled:opacity-60 bg-eco-ocean hover:bg-cyan-800 text-white text-sm font-medium rounded-lg px-6 py-2.5 transition-colors"
                 >
-                  Submit Review
+                  {submitting ? 'Submitting...' : 'Submit Review'}
                 </button>
               </form>
             </div>
@@ -318,6 +369,19 @@ export default function DestinationDetailPage() {
             
             <hr className="border-gray-100 my-5" />
             
+            <button
+              type="button"
+              onClick={toggleFavourite}
+              className={`w-full flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 mb-5 text-sm font-medium border transition-colors ${
+                isFavourite
+                  ? 'bg-red-50 border-red-200 text-red-600 hover:bg-red-100'
+                  : 'bg-white border-gray-300 text-gray-700 hover:border-eco-ocean hover:text-eco-ocean'
+              }`}
+            >
+              {isFavourite ? <HiHeart className="h-5 w-5" /> : <HiOutlineHeart className="h-5 w-5" />}
+              {isFavourite ? 'Saved to favourites' : 'Save to favourites'}
+            </button>
+
             <h3 className="font-bold text-gray-800 mb-4">Location Contact</h3>
             <div className="space-y-4">
               <div className="flex items-center space-x-3">
@@ -417,3 +481,4 @@ export default function DestinationDetailPage() {
     </div>
   );
 }
+
