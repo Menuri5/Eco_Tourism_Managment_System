@@ -64,3 +64,18 @@ export async function apiRequest(path, options = {}) {
   }
   return data;
 }
+/**
+ * Current weather for a destination.
+ * Public endpoint, so no token is sent. Returns null when the feature is not
+ * configured or the provider is unavailable, so callers can simply hide the
+ * weather panel instead of surfacing an error to a tourist.
+ */
+export async function fetchDestinationWeather(destinationId) {
+  try {
+    const { data } = await apiRequest(`/destinations/${destinationId}/weather`, { auth: false });
+    return data;
+  } catch (err) {
+    if (err.status === 503 || err.status === 502 || err.status === 422) return null;
+    throw err;
+  }
+}
