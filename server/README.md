@@ -98,7 +98,7 @@ src/
   routes/                route tables, auth and role guards applied here
   services/              external providers (weather, chat)
   utils/crud.js          shared resource builder — backs 5 controllers
-tests/                   229 tests, fully mocked, 92% coverage
+tests/                   232 tests, fully mocked, 92% coverage
 docs/                    per-feature documentation
 db/                      schema and seeds
 ```
@@ -156,6 +156,7 @@ Lists are paginated: `?page=1&limit=12` (capped at 50), returning
 | [`docs/chat.md`](docs/chat.md) | AI assistant, catalogue grounding, providers |
 | [`docs/testing.md`](docs/testing.md) | How the mocking works, writing new suites |
 | [`docs/security.md`](docs/security.md) | Controls, findings, outstanding risks |
+| [`docs/test-report.md`](docs/test-report.md) | Full end-to-end system test report |
 
 ---
 

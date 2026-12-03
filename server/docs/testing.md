@@ -1,6 +1,6 @@
 # Testing guide — EcoLanka backend
 
-229 tests across 12 suites, at 92% statement and 100% function coverage.
+232 tests across 12 suites, at 92% statement and 100% function coverage.
 **No database, no credentials and no network access are required**: Supabase and every external provider are mocked, so the suite
 runs identically on a laptop with an empty `.env` and on a clean CI runner.
 
@@ -28,7 +28,7 @@ npm test -- --coverage        # with a coverage report (CI runs this)
 | `chat.test.js` | 27 | AI assistant, catalogue grounding, provider failures | — |
 | `catalogue.test.js` | 29 | Shared CRUD helper via campaigns, guides, stays | — |
 | `engagement.test.js` | 25 | Favourites and reviews, per-user data isolation | — |
-| `health.test.js` | 6 | Health check, 404s, malformed JSON | — |
+| `health.test.js` | 9 | Health check, 404s, malformed and oversized bodies | — |
 
 Counts are kept accurate; `npx jest --listTests` and the summary line after a run
 will confirm them.
