@@ -64,6 +64,20 @@ app.use((err, req, res, next) => {
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Invalid JSON body' });
   }
+  // An oversized body is a client mistake, not a server fault. It was falling
+  // through to the 500 branch below, which also logged a full stack trace —
+  // letting anyone flood the logs by repeatedly posting a large body.
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Request body too large' });
+  }
+
+  // body-parser and friends raise http-errors, which carry a 4xx status and
+  // expose: true when the message is safe to return to the client.
+  const status = err.status || err.statusCode;
+  if (status >= 400 && status < 500) {
+    return res.status(status).json({ error: err.expose ? err.message : 'Bad request' });
+  }
+
   console.error(err);
   res.status(500).json({ error: 'Internal server error' });
 });

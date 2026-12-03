@@ -78,3 +78,40 @@ describe('malformed input', () => {
     expect(JSON.stringify(res.body)).not.toMatch(/at .*\(/); // no stack frames
   });
 });
+
+describe('oversized and unsupported bodies', () => {
+  test('a body over the 100kb limit returns 413, not 500', async () => {
+    const res = await request(app)
+      .post('/api/chat')
+      .set('content-type', 'application/json')
+      .send(JSON.stringify({ message: 'a'.repeat(200_000) }));
+
+    // 500 would report a client mistake as a server fault, and the handler
+    // would log a full stack trace for every oversized request.
+    expect(res.status).toBe(413);
+    expect(res.body.error).toMatch(/too large/i);
+  });
+
+  test('an oversized body is not logged as a server error', async () => {
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    await request(app)
+      .post('/api/chat')
+      .set('content-type', 'application/json')
+      .send(JSON.stringify({ message: 'a'.repeat(200_000) }));
+
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  test('an unsupported content type is a 4xx, not a 500', async () => {
+    const res = await request(app)
+      .post('/api/chat')
+      .set('content-type', 'application/json')
+      .set('content-encoding', 'bogus')
+      .send('{"message":"hi"}');
+
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(res.status).toBeLessThan(500);
+  });
+});
