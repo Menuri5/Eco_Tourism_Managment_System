@@ -4,7 +4,7 @@ const {
   register, login, logout, refreshToken, forgotPassword, resetPassword,changePassword
 
 } = require('../controllers/authController');
-const { verifyToken, checkRole } = require('../middleware/authMiddleware');
+const { verifyToken } = require('../middleware/authMiddleware');
 const { authLimiter } = require('../middleware/rateLimiter');
 const {
   validateRegister, validateLogin, validateEmail, validatePassword,
@@ -21,10 +21,6 @@ router.post('/reset-password', verifyToken, validatePassword, resetPassword);
 router.post('/change-password', authLimiter, verifyToken, changePassword);
 router.get('/me', verifyToken, (req, res) => {
   res.json({ user: req.user });
-});
-
-router.get('/admin-only', verifyToken, checkRole('admin'), (req, res) => {
-  res.json({ message: 'Welcome, admin!' });
 });
 
 module.exports = router;

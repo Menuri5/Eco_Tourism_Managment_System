@@ -76,7 +76,7 @@ backend holding a service-role key.
 
 ---
 
-## 3. Outstanding
+## 3. Outstanding and accepted
 
 ### 3.1 Dependency advisories — **open, fix needs a major upgrade**
 
@@ -125,16 +125,16 @@ The development origin is accepted in production too. Exploiting it requires a
 victim to be running something on their own port 3000, so impact is low, but the
 entry should be development-only.
 
-### 3.4 `GET /api/auth/admin-only` — **low**
+### 3.4 `GET /api/auth/admin-only` — **removed**
 
-A demo endpoint that returns a greeting. Correctly guarded by `checkRole('admin')`
-and leaks nothing, but it is not part of the product and should be removed before
-submission.
+A leftover demo endpoint returning a greeting. Correctly guarded and leaking
+nothing, but not part of the product. Confirmed unreferenced by the frontend and
+removed.
 
-### 3.5 Stale debug comments — **cosmetic**
+### 3.5 Stale debug comments — **removed**
 
-`src/middleware/authMiddleware.js` carries two `// DEBUG:` comments where logging
-was removed. No code, no leak; worth tidying.
+Two `// DEBUG:` comments in `src/middleware/authMiddleware.js`, left where
+logging had been taken out. No code and no leak; tidied.
 
 ---
 
