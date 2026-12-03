@@ -1,2 +1,6 @@
 node_modules/
 .env
+# Any .env variant (.env.local, .env.backup-*, .env.production ...), except the
+# tracked template. A plain ".env" line does not cover these.
+.env.*
+!.env.example
