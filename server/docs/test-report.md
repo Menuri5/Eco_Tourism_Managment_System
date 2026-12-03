@@ -15,7 +15,7 @@ are recorded as findings.
 
 | Area | Result |
 |---|---|
-| Backend unit suite | **232 / 232 pass**, 12 suites, 92% statements |
+| Backend unit suite | **258 / 258 pass**, 13 suites, 92% statements |
 | Frontend production build | **passes** (`npm run build`, 1.7 s) |
 | Public API endpoints | **all 200**, correct 404/400 on bad input |
 | Destination filters | **all 7 verified to actually filter**, not just answer |
@@ -25,8 +25,9 @@ are recorded as findings.
 | Dead internal links | **0** (2 found and fixed) |
 | Accessibility | **0 outstanding** (8 found and fixed) |
 | Chat widget | **works**, falls back silently with no API key |
+| CI on the merge with `main` | **green** (1 defect found and fixed) |
 
-**Defects found: 4. Defects fixed: 4. Outstanding findings: 4** (all by design or
+**Defects found: 6. Defects fixed: 6. Outstanding findings: 4** (all by design or
 out of this module's scope — §6).
 
 ---
@@ -204,6 +205,43 @@ unlabelled inputs, 0 unnamed buttons, 0 console errors.** All images already had
 
 ---
 
+### 5.5 A test stubbed "row not found" in a way no client returns
+
+**Severity: medium (a test that could not fail).**
+
+Two admin delete-review tests stubbed a missing row as `data: []`. A real
+`maybeSingle()` or `single()` returns `data: null` when nothing matches, and the
+difference is not academic: **an empty array is truthy**, so any handler that
+guards with `if (!existing) return 404` walks straight past it.
+
+This stayed invisible until `main` rewrote `adminDelete` to pre-read the row
+that way. The test then passed on this branch and failed against the merge —
+the pull-request check caught a disagreement neither branch could see alone.
+Fixed by stubbing `data: null`, which is what the client really returns and
+which satisfies both implementations.
+
+### 5.6 Three endpoints on `main` had no tests at all
+
+**Severity: medium (coverage floor breach).**
+
+`main` added `GET /api/reviews/mine`, `PUT /api/reviews/:id` and
+`DELETE /api/reviews/:id`, plus the shared `validateReview` and `adjustStats`
+helpers — about 73 statements with no test coverage. Merged with this branch
+that pushed the build **under the coverage floor** (statements 87.51% against a
+floor of 88, branches 75.6% against 76), which is exactly what the floor is for.
+
+Covered by a new suite, `tests/reviews-own.test.js` (26 tests). The security
+property these endpoints turn on is ownership scoping, so the tests assert the
+`eq('user_id', …)` reached the database rather than trusting the status code, and
+check that no write or delete is issued at all once the ownership check fails.
+They also cover the destination rating bookkeeping, including the
+divide-by-zero case when the last approved review is removed.
+
+Coverage after: **statements 91.87%, branches 80.16%, functions 100%, lines
+94.58%** — every floor cleared.
+
+---
+
 ## 6. Outstanding findings (not defects)
 
 ### 6.1 Most of the homepage is login-gated
@@ -279,6 +317,18 @@ npm run dev
 ```bash
 cd server && npm test -- --ci --runInBand --coverage
 ```
+
+### A note on reproducing CI
+
+CI runs twice per push: once for the `push` event (this branch alone) and once
+for the `pull_request` event (**the branch merged with `main`**). Only the second
+caught §5.5 and §5.6. To reproduce it locally:
+
+```bash
+git worktree add /tmp/mergetest HEAD && cd /tmp/mergetest && git merge --no-commit --no-ff origin/main
+```
+
+A green suite on the branch is not evidence the pull request is green.
 
 ```bash
 npm run build

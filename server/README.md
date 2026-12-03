@@ -98,7 +98,7 @@ src/
   routes/                route tables, auth and role guards applied here
   services/              external providers (weather, chat)
   utils/crud.js          shared resource builder — backs 5 controllers
-tests/                   232 tests, fully mocked, 92% coverage
+tests/                   258 tests, fully mocked, 92% coverage
 docs/                    per-feature documentation
 db/                      schema and seeds
 ```
@@ -131,6 +131,7 @@ GET    /api/profile                     PUT  /api/profile
 GET    /api/favourites                  POST/DELETE /api/favourites/:destinationId
 POST   /api/destinations/:id/reviews
 GET    /api/recommendations
+GET    /api/reviews/mine                PUT/DELETE /api/reviews/:id
 ```
 
 Admin only:
