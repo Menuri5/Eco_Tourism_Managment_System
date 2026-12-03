@@ -17,9 +17,14 @@ create table if not exists public.profiles (
   bio         text,
   avatar_url  text,
   preferences jsonb not null default '[]'::jsonb,
+<<<<<<< HEAD
   -- Values must match VALID_ROLES in src/controllers/adminController.js
   user_type   text not null default 'tourist'
               check (user_type in ('tourist', 'admin', 'system_manager')),
+=======
+  user_type   text not null default 'traveller'
+              check (user_type in ('traveller', 'guide', 'manager', 'admin')),
+>>>>>>> 4d1c354540a1c857ed8bec7f3de1b3678433a315
   is_active   boolean not null default true,
   created_at  timestamptz not null default now()
 );

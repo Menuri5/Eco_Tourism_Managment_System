@@ -184,6 +184,12 @@ describe('provider failures', () => {
       .rejects.toMatchObject({ status: 503 });
   });
 
+  test('an unknown model id says so rather than reporting an outage', async () => {
+    const fetchImpl = jest.fn(async () => ({ ok: false, status: 404, json: async () => ({}) }));
+    await expect(reply('hi', [], {}, { fetchImpl, loadCatalogue: stubCatalogue }))
+      .rejects.toMatchObject({ status: 503, message: expect.stringContaining('not available') });
+  });
+
   test('a provider quota error surfaces as 429', async () => {
     const fetchImpl = jest.fn(async () => ({ ok: false, status: 429, json: async () => ({}) }));
     await expect(reply('hi', [], {}, { fetchImpl, loadCatalogue: stubCatalogue }))
