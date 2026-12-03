@@ -136,6 +136,7 @@ export default function ChatbotWidget() {
               />
               <button
                 type="submit"
+                aria-label="Send message"
                 disabled={!inputValue.trim() || isTyping} // disabled while empty or awaiting a reply
                 className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-eco-forest disabled:text-gray-400 hover:text-green-700 transition-colors"
               >
