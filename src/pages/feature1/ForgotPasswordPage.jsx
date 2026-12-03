@@ -48,7 +48,7 @@ export default function ForgotPasswordPage() {
           </div>
           
           {/* Card title */}
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Reset Password</h2>
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">Reset Password</h1>
           
           {/* Conditional rendering: show the form if not submitted yet, otherwise show the success message */}
           {!submitted ? (

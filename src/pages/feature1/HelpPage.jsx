@@ -61,6 +61,7 @@ const HelpPage = () => {
             {/* Controlled search input: updates the search state on every key press, which filters the FAQs */}
             <input
               type="text"
+              aria-label="Search help articles"
               placeholder="Search for answers..."
               className="block w-full pl-12 pr-3 py-4 border border-transparent rounded-lg leading-5 bg-white shadow-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-eco-ocean focus:border-transparent sm:text-lg"
               value={search}

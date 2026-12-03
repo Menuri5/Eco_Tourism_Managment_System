@@ -44,6 +44,7 @@ export default function DestinationsPage() {
         <div className="relative w-full md:w-96">
           <input
             type="text"
+            aria-label="Search destinations"
             placeholder="Search destinations..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
