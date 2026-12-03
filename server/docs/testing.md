@@ -1,14 +1,14 @@
 # Testing guide — EcoLanka backend
 
-158 tests across 9 suites. **No database, no credentials and no network access
-are required**: Supabase and every external provider are mocked, so the suite
+229 tests across 12 suites, at 92% statement and 100% function coverage.
+**No database, no credentials and no network access are required**: Supabase and every external provider are mocked, so the suite
 runs identically on a laptop with an empty `.env` and on a clean CI runner.
 
 ```bash
 npm test                      # all suites
 npm test -- --ci --runInBand  # as CI runs them
 npx jest tests/chat.test.js   # one suite
-npm test -- --coverage        # with a coverage report
+npm test -- --coverage        # with a coverage report (CI runs this)
 ```
 
 ---
@@ -18,15 +18,20 @@ npm test -- --coverage        # with a coverage report
 | Suite | Tests | Covers | SRS |
 |---|---|---|---|
 | `auth.test.js` | 14 | Register, login, token handling, role guards | TC-001, TC-002 |
+| `auth-flows.test.js` | 27 | Logout, refresh, forgot/reset/change password, `/me` | — |
 | `destinations.test.js` | 18 | Browsing, filtering, search, pagination | TC-003 |
 | `categories.test.js` | 8 | Listing with counts, admin CRUD, in-use guard | — |
 | `recommendations.test.js` | 7 | Personalised scoring and explanations | TC-004 |
 | `weather.test.js` | 16 | Live environmental data, condition mapping, caching | TC-005 |
-| `admin.test.js` | 14 | User management, role changes, suspension | TC-006 |
+| `admin.test.js` | 17 | User management, role changes, suspension + auth ban | TC-006 |
+| `profile.test.js` | 35 | Profile read/update, review moderation | — |
 | `chat.test.js` | 27 | AI assistant, catalogue grounding, provider failures | — |
 | `catalogue.test.js` | 29 | Shared CRUD helper via campaigns, guides, stays | — |
 | `engagement.test.js` | 25 | Favourites and reviews, per-user data isolation | — |
 | `health.test.js` | 6 | Health check, 404s, malformed JSON | — |
+
+Counts are kept accurate; `npx jest --listTests` and the summary line after a run
+will confirm them.
 
 ---
 
@@ -107,6 +112,25 @@ that history roles are mapped to Gemini's `model`, that the catalogue reaches th
 system instruction.
 
 ---
+
+## Coverage
+
+`jest.config.js` sets a **floor**, not a target:
+
+```js
+coverageThreshold: { global: { statements: 88, branches: 76, functions: 95, lines: 90 } }
+```
+
+CI runs `npm test -- --ci --runInBand --coverage`, so a drop below the floor
+fails the build instead of passing unnoticed. Current: 92% statements, 80%
+branches, 100% functions, 95% lines.
+
+`src/config/supabaseClient.js` is excluded. Every suite replaces it with a test
+double, so it never executes; including it would report 0% for a file that by
+design only reads env vars and calls `createClient`.
+
+If coverage rises, raise the floor. Do not lower it to turn a red build green —
+that is the one change that makes the threshold pointless.
 
 ## Conventions
 
