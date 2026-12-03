@@ -4,3 +4,4 @@ node_modules/
 # tracked template. A plain ".env" line does not cover these.
 .env.*
 !.env.example
+coverage/

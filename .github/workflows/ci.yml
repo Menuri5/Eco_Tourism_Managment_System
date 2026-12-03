@@ -34,7 +34,9 @@ jobs:
 
       - name: Run tests
         # Supabase is mocked in the test suite, so no credentials are needed.
-        run: npm test -- --ci --runInBand
+        # --coverage enforces the thresholds in server/jest.config.js, so a
+        # drop in coverage fails the build rather than passing unnoticed.
+        run: npm test -- --ci --runInBand --coverage
 
   frontend-build:
     name: Frontend build (Vite)

@@ -8,11 +8,16 @@ const { builder, routeTables, ADMIN, TOURIST } = require('./helpers/supabaseMock
 const mockFrom = jest.fn();
 const mockGetUser = jest.fn();
 const mockProfileSingle = jest.fn();
+const mockUpdateUserById = jest.fn();
 
 jest.mock('../src/config/supabaseClient', () => ({
   from: (...args) => mockFrom(...args),
   auth: {
-    admin: {},
+    admin: {
+      // Suspension bans the user in Supabase Auth as well as flagging the
+      // profile row, so the success path needs this mocked.
+      updateUserById: (...args) => mockUpdateUserById(...args),
+    },
     getSession: async () => ({ error: null }),
     getUser: (...args) => mockGetUser(...args),
   },
@@ -230,5 +235,50 @@ describe('TC-006: PATCH /api/admin/users/:id/role', () => {
     );
 
     expect(res.status).toBe(200);
+  });
+});
+
+describe('TC-006: suspension also blocks the auth session', () => {
+  test('suspending bans the user in Supabase Auth, not just the profile flag', async () => {
+    signedInAs(ADMIN);
+    mockUpdateUserById.mockResolvedValue({ error: null });
+    routeProfiles((n) => (n === 1
+      ? { data: ADMIN, error: null }               // verifyToken
+      : { data: { id: 'tourist-9', is_active: false }, error: null }));
+
+    const res = await auth(request(app).patch('/api/admin/users/tourist-9/suspend'));
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toMatch(/suspended/i);
+    // Without the ban, a suspended user keeps a working token until it expires.
+    expect(mockUpdateUserById).toHaveBeenCalledWith('tourist-9', { ban_duration: '876000h' });
+  });
+
+  test('restoring lifts the ban', async () => {
+    signedInAs(ADMIN);
+    mockUpdateUserById.mockResolvedValue({ error: null });
+    routeProfiles((n) => (n === 1
+      ? { data: ADMIN, error: null }
+      : { data: { id: 'tourist-9', is_active: true }, error: null }));
+
+    const res = await auth(request(app).patch('/api/admin/users/tourist-9/restore'));
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toMatch(/restored/i);
+    expect(mockUpdateUserById).toHaveBeenCalledWith('tourist-9', { ban_duration: 'none' });
+  });
+
+  test('a failure to ban stops the profile flag being changed', async () => {
+    signedInAs(ADMIN);
+    mockUpdateUserById.mockResolvedValue({ error: { message: 'auth unavailable' } });
+    routeProfiles((n) => (n === 1
+      ? { data: ADMIN, error: null }
+      : { data: { id: 'tourist-9' }, error: null }));
+
+    const res = await auth(request(app).patch('/api/admin/users/tourist-9/suspend'));
+
+    // Otherwise the profile would read "suspended" while the session still works.
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('auth unavailable');
   });
 });

@@ -137,7 +137,8 @@ const forgotPassword = async (req, res) => {
   }
 
   try {
-    const redirectTo = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password`;
+    // 5173 is Vite's default, but this project's vite.config.js sets 3000.
+    const redirectTo = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/reset-password`;
 
     const { error } = await createAuthClient().auth.resetPasswordForEmail(email, {
       redirectTo,
