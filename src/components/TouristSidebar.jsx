@@ -2,11 +2,18 @@
  * Tourist Sidebar component showing filters and alerts
  */
 import React from 'react';
-import WeatherAlert from './WeatherAlert';           // separate component, not shown yet, but used here
+import LiveWeatherAlert from './LiveWeatherAlert';   // fetches real weather for a destination
+import { useDestinations } from '../context/GlobalDataContext';
 import ConservationAlert from './ConservationAlert';  // the one you shared earlier
 import { HiFunnel } from 'react-icons/hi2';            // funnel/filter icon
 
 export default function TouristSidebar() {
+  // Show live weather for the first few destinations that have coordinates.
+  const { destinations } = useDestinations();
+  const weatherSpots = (destinations || [])
+    .filter((d) => d.lat != null && d.lng != null && d.id > 0)
+    .slice(0, 2);
+
   return (
     // sticky top-24 = this sidebar stays visible while scrolling, positioned 24 units from top
     // h-fit = height shrinks to fit its content (doesn't stretch to fill parent)
@@ -63,9 +70,14 @@ export default function TouristSidebar() {
       <div className="mb-8 border-t pt-6">
         <h3 className="text-lg font-bold text-gray-800 mb-4">Weather Alerts</h3>
         <div className="space-y-3">
-          {/* Hardcoded weather data passed directly as props — not from an API */}
-          <WeatherAlert location="Yala" temperature="32°C" condition="sunny" />
-          <WeatherAlert location="Nuwara Eliya" temperature="16°C" condition="rainy" />
+          {/* Live data from GET /api/destinations/:id/weather */}
+          {weatherSpots.length === 0 ? (
+            <p className="text-xs text-gray-500">No weather data available right now.</p>
+          ) : (
+            weatherSpots.map((d) => (
+              <LiveWeatherAlert key={d.id} destinationId={d.id} fallbackLocation={d.name} />
+            ))
+          )}
         </div>
       </div>
       

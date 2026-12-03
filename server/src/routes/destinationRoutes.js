@@ -1,6 +1,7 @@
 const express = require('express');
 const destinations = require('../controllers/destinationController');
 const { listForDestination, createReview } = require('../controllers/reviewController');
+const { getDestinationWeather } = require('../controllers/weatherController');
 const { verifyToken, checkRole } = require('../middleware/authMiddleware');
 
 const router = express.Router();
@@ -9,6 +10,7 @@ const router = express.Router();
 router.get('/', destinations.list);
 router.get('/:id', destinations.getOne);
 router.get('/:id/reviews', listForDestination);
+router.get('/:id/weather', getDestinationWeather);
 
 // Logged-in users
 router.post('/:id/reviews', verifyToken, createReview);
