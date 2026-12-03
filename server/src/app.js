@@ -6,13 +6,21 @@ const { apiLimiter } = require('./middleware/rateLimiter');
 const authRoutes = require('./routes/authRoutes');
 const profileRoutes = require('./routes/profileRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const categoryRoutes = require('./routes/categoryRoutes');
+const destinationRoutes = require('./routes/destinationRoutes');
+const reviewAdminRoutes = require('./routes/reviewAdminRoutes');
+const favouriteRoutes = require('./routes/favouriteRoutes');
+const guideRoutes = require('./routes/guideRoutes');
+const campaignRoutes = require('./routes/campaignRoutes');
+const stayRoutes = require('./routes/stayRoutes');
 
 const app = express();
 app.set('trust proxy', 1);
 app.use(helmet());
 app.use(cors({
   origin: [process.env.FRONTEND_URL, 'http://localhost:3000'].filter(Boolean),
-}));app.use(express.json({ limit: '10kb' }));
+}));
+app.use(express.json({ limit: '100kb' }));
 app.use('/api', apiLimiter);
 
 app.get('/', (req, res) => {
@@ -28,13 +36,21 @@ app.get('/api/test-db', async (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/admin/users', adminRoutes);
+app.use('/api/admin/reviews', reviewAdminRoutes);
 
-// නොදන්නා route
+app.use('/api/categories', categoryRoutes);
+app.use('/api/destinations', destinationRoutes);
+app.use('/api/favourites', favouriteRoutes);
+app.use('/api/guides', guideRoutes);
+app.use('/api/campaigns', campaignRoutes);
+app.use('/api/stays', stayRoutes);
+
+// à¶±à·œà¶¯à¶±à·Šà¶±à· route
 app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });
 });
 
-// Error handler (කැඩුණු JSON body වලට stack trace වෙනුවට 400)
+// Error handler (à¶šà·à¶©à·”à¶«à·” JSON body à·€à¶½à¶§ stack trace à·€à·™à¶±à·”à·€à¶§ 400)
 app.use((err, req, res, next) => {
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Invalid JSON body' });
