@@ -3,6 +3,35 @@ const { parsePaging, paged } = require('../utils/crud');
 
 const STATUSES = ['pending', 'approved', 'rejected'];
 
+// Validate the body of a new / edited review
+const validateReview = (body) => {
+  const rating = Number(body?.rating);
+  const title = String(body?.title ?? '').trim();
+  const text = String(body?.text ?? '').trim();
+
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    return { error: 'Rating must be a whole number from 1 to 5' };
+  }
+  if (title.length > 100) return { error: 'Title must be 100 characters or less' };
+  if (text.length < 10 || text.length > 2000) {
+    return { error: 'Review text must be between 10 and 2000 characters' };
+  }
+  return { rating, title, text };
+};
+
+// Keep the destination's average rating / review count in step with approved reviews
+// delta = +1 when a review becomes approved, -1 when an approved review is removed or changed
+const adjustStats = async (destinationId, rating, delta) => {
+  const { data: d } = await supabase
+    .from('destinations').select('rating, review_count').eq('id', destinationId).maybeSingle();
+  if (!d) return;
+  const count = Number(d.review_count) || 0;
+  const newCount = Math.max(0, count + delta);
+  const total = Number(d.rating) * count + delta * rating;
+  const newRating = newCount === 0 ? 0 : Math.min(5, Math.max(0, Math.round((total / newCount) * 10) / 10));
+  await supabase.from('destinations').update({ rating: newRating, review_count: newCount }).eq('id', destinationId);
+};
+
 // GET /api/destinations/:id/reviews : approved reviews only
 const listForDestination = async (req, res) => {
   try {
@@ -30,17 +59,8 @@ const createReview = async (req, res) => {
     const { id } = req.params;
     if (!/^\d+$/.test(id)) return res.status(400).json({ error: 'Invalid destination id' });
 
-    const rating = Number(req.body?.rating);
-    const title = String(req.body?.title ?? '').trim();
-    const text = String(req.body?.text ?? '').trim();
-
-    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-      return res.status(400).json({ error: 'Rating must be a whole number from 1 to 5' });
-    }
-    if (title.length > 100) return res.status(400).json({ error: 'Title must be 100 characters or less' });
-    if (text.length < 10 || text.length > 2000) {
-      return res.status(400).json({ error: 'Review text must be between 10 and 2000 characters' });
-    }
+    const v = validateReview(req.body);
+    if (v.error) return res.status(400).json({ error: v.error });
 
     const destinationId = Number(id);
     const { data: dest, error: dErr } = await supabase
@@ -62,9 +82,9 @@ const createReview = async (req, res) => {
         user_id: req.user.id,
         user_name: profile?.name || 'Traveller',
         avatar: profile?.avatar_url || null,
-        rating,
-        title: title || null,
-        text,
+        rating: v.rating,
+        title: v.title || null,
+        text: v.text,
         status: 'pending',
       }])
       .select()
@@ -75,6 +95,70 @@ const createReview = async (req, res) => {
       message: 'Thank you! Your review will appear after moderation.',
       data,
     });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+};
+
+// GET /api/reviews/mine : the logged-in user's own reviews (any status)
+const listMine = async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('reviews')
+      .select('*, destinations(id, name)')
+      .eq('user_id', req.user.id)
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (error) return res.status(400).json({ error: error.message });
+    return res.json({ data });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+};
+
+// PUT /api/reviews/:id : edit own review (goes back to "pending")
+const updateMine = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!/^\d+$/.test(id)) return res.status(400).json({ error: 'Invalid id' });
+    const v = validateReview(req.body);
+    if (v.error) return res.status(400).json({ error: v.error });
+
+    const { data: existing } = await supabase
+      .from('reviews').select('id, status, rating, destination_id')
+      .eq('id', Number(id)).eq('user_id', req.user.id).maybeSingle();
+    if (!existing) return res.status(404).json({ error: 'Review not found' });
+
+    const { data, error } = await supabase
+      .from('reviews')
+      .update({ rating: v.rating, title: v.title || null, text: v.text, status: 'pending' })
+      .eq('id', Number(id)).eq('user_id', req.user.id)
+      .select().maybeSingle();
+    if (error) return res.status(400).json({ error: error.message });
+
+    if (existing.status === 'approved') await adjustStats(existing.destination_id, existing.rating, -1);
+    return res.json({ message: 'Review updated. It will appear again after moderation.', data });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+};
+
+// DELETE /api/reviews/:id : delete own review
+const deleteMine = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!/^\d+$/.test(id)) return res.status(400).json({ error: 'Invalid id' });
+
+    const { data: existing } = await supabase
+      .from('reviews').select('id, status, rating, destination_id')
+      .eq('id', Number(id)).eq('user_id', req.user.id).maybeSingle();
+    if (!existing) return res.status(404).json({ error: 'Review not found' });
+
+    const { error } = await supabase.from('reviews').delete().eq('id', Number(id)).eq('user_id', req.user.id);
+    if (error) return res.status(400).json({ error: error.message });
+
+    if (existing.status === 'approved') await adjustStats(existing.destination_id, existing.rating, -1);
+    return res.json({ message: 'Deleted' });
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
@@ -109,10 +193,16 @@ const adminSetStatus = async (req, res) => {
     if (!/^\d+$/.test(id)) return res.status(400).json({ error: 'Invalid id' });
     if (!STATUSES.includes(status)) return res.status(400).json({ error: 'Status must be pending, approved or rejected' });
 
+    const { data: existing } = await supabase
+      .from('reviews').select('id, status, rating, destination_id').eq('id', Number(id)).maybeSingle();
+    if (!existing) return res.status(404).json({ error: 'Review not found' });
+
     const { data, error } = await supabase
       .from('reviews').update({ status }).eq('id', Number(id)).select().maybeSingle();
     if (error) return res.status(400).json({ error: error.message });
-    if (!data) return res.status(404).json({ error: 'Review not found' });
+
+    if (existing.status !== 'approved' && status === 'approved') await adjustStats(existing.destination_id, existing.rating, 1);
+    if (existing.status === 'approved' && status !== 'approved') await adjustStats(existing.destination_id, existing.rating, -1);
     return res.json({ data });
   } catch (err) {
     return res.status(500).json({ error: err.message });
@@ -124,13 +214,22 @@ const adminDelete = async (req, res) => {
   try {
     const { id } = req.params;
     if (!/^\d+$/.test(id)) return res.status(400).json({ error: 'Invalid id' });
-    const { data, error } = await supabase.from('reviews').delete().eq('id', Number(id)).select('id');
+
+    const { data: existing } = await supabase
+      .from('reviews').select('id, status, rating, destination_id').eq('id', Number(id)).maybeSingle();
+    if (!existing) return res.status(404).json({ error: 'Review not found' });
+
+    const { error } = await supabase.from('reviews').delete().eq('id', Number(id));
     if (error) return res.status(400).json({ error: error.message });
-    if (!data || data.length === 0) return res.status(404).json({ error: 'Review not found' });
+
+    if (existing.status === 'approved') await adjustStats(existing.destination_id, existing.rating, -1);
     return res.json({ message: 'Deleted' });
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
 };
 
-module.exports = { listForDestination, createReview, adminList, adminSetStatus, adminDelete };
+module.exports = {
+  listForDestination, createReview, listMine, updateMine, deleteMine,
+  adminList, adminSetStatus, adminDelete,
+};
