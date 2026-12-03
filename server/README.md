@@ -98,7 +98,7 @@ src/
   routes/                route tables, auth and role guards applied here
   services/              external providers (weather, chat)
   utils/crud.js          shared resource builder — backs 5 controllers
-tests/                   158 tests, fully mocked
+tests/                   229 tests, fully mocked, 92% coverage
 docs/                    per-feature documentation
 db/                      schema and seeds
 ```
