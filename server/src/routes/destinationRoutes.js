@@ -1,0 +1,21 @@
+const express = require('express');
+const destinations = require('../controllers/destinationController');
+const { listForDestination, createReview } = require('../controllers/reviewController');
+const { verifyToken, checkRole } = require('../middleware/authMiddleware');
+
+const router = express.Router();
+
+// Public
+router.get('/', destinations.list);
+router.get('/:id', destinations.getOne);
+router.get('/:id/reviews', listForDestination);
+
+// Logged-in users
+router.post('/:id/reviews', verifyToken, createReview);
+
+// Admin only
+router.post('/', verifyToken, checkRole('admin'), destinations.create);
+router.put('/:id', verifyToken, checkRole('admin'), destinations.update);
+router.delete('/:id', verifyToken, checkRole('admin'), destinations.remove);
+
+module.exports = router;
