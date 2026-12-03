@@ -380,7 +380,7 @@ describe('DELETE /api/admin/reviews/:id', () => {
 
   test('deletes an existing review', async () => {
     signedInAs(ADMIN);
-    route({ reviews: { data: [{ id: 1 }], error: null } });
+    route({ reviews: { data: { id: 1, status: 'pending', rating: 4, destination_id: 1 }, error: null } });
 
     const res = await auth(request(app).delete('/api/admin/reviews/1'));
 
@@ -390,7 +390,10 @@ describe('DELETE /api/admin/reviews/:id', () => {
 
   test('returns 404 when nothing was deleted', async () => {
     signedInAs(ADMIN);
-    route({ reviews: { data: [], error: null } });
+    // `data: null` is what maybeSingle()/single() really return when no row
+    // matches. `data: []` is a lie the handler cannot detect: an empty array
+    // is truthy, so an `if (!existing)` 404 guard sails straight past it.
+    route({ reviews: { data: null, error: null } });
 
     const res = await auth(request(app).delete('/api/admin/reviews/999'));
 
