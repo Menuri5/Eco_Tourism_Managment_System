@@ -9,6 +9,7 @@ const adminRoutes = require('./routes/adminRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
 const destinationRoutes = require('./routes/destinationRoutes');
 const reviewAdminRoutes = require('./routes/reviewAdminRoutes');
+const reviewRoutes = require('./routes/reviewRoutes');
 const favouriteRoutes = require('./routes/favouriteRoutes');
 const guideRoutes = require('./routes/guideRoutes');
 const campaignRoutes = require('./routes/campaignRoutes');
@@ -45,6 +46,7 @@ app.use('/api/profile', profileRoutes);
 app.use('/api/admin/users', adminRoutes);
 app.use('/api/admin/reviews', reviewAdminRoutes);
 
+app.use('/api/reviews', reviewRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/destinations', destinationRoutes);
 app.use('/api/favourites', favouriteRoutes);

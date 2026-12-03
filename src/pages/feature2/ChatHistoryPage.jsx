@@ -9,7 +9,7 @@ import { HiOutlinePaperAirplane, HiOutlineTrash } from 'react-icons/hi2';
 
 export default function ChatHistoryPage() {
   // Extract chat state and actions from the global chat context
-  const { messages, sendMessage, clearHistory } = useChat();
+  const { messages, sendMessage, clearChat } = useChat();
   
   // Local state to manage user text input
   const [input, setInput] = useState('');
@@ -36,7 +36,7 @@ export default function ChatHistoryPage() {
         </div>
         {/* Action button to delete all prior messages */}
         <button 
-          onClick={clearHistory}
+          onClick={clearChat}
           className="flex items-center text-red-500 hover:text-red-700 text-sm font-medium bg-red-50 px-3 py-2 rounded-lg"
         >
           <HiOutlineTrash className="mr-1" /> Clear History
