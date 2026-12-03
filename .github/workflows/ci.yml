@@ -57,9 +57,11 @@ jobs:
   audit:
     name: Dependency audit
     runs-on: ubuntu-latest
-    # Advisory only: a vulnerable transitive dependency should not block a PR,
-    # but the report must be visible in the run.
-    continue-on-error: true
+    # Advisory only: a vulnerable transitive dependency should not block a PR.
+    # continue-on-error belongs on the STEPS, not the job: at job level the
+    # workflow passes but the job still reports a "failure" conclusion, which
+    # shows as a permanently red check on every pull request. A check that is
+    # always red is a check everyone learns to ignore.
     steps:
       - uses: actions/checkout@v4
 
@@ -68,8 +70,28 @@ jobs:
           node-version: '20'
 
       - name: Audit frontend
+        id: audit_frontend
+        continue-on-error: true
         run: npm audit --audit-level=high
 
       - name: Audit backend
+        id: audit_backend
+        continue-on-error: true
         working-directory: server
         run: npm audit --audit-level=high
+
+      # Advisories are not a build failure, but they must not be silent either:
+      # write the outcome where a reviewer sees it without opening the log.
+      - name: Report
+        run: |
+          {
+            echo "### Dependency audit (advisory)"
+            echo ""
+            echo "| Package set | high+ advisories |"
+            echo "| --- | --- |"
+            echo "| frontend | ${{ steps.audit_frontend.outcome }} |"
+            echo "| backend | ${{ steps.audit_backend.outcome }} |"
+            echo ""
+            echo "\`failure\` means \`npm audit --audit-level=high\` found something."
+            echo "See \`server/docs/security.md\` for the current assessment."
+          } >> "$GITHUB_STEP_SUMMARY"
