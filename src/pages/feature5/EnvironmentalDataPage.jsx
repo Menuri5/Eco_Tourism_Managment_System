@@ -7,7 +7,7 @@
 import React from 'react';
 
 // Import destination data
-import { destinations } from '../../data/destinations';
+import { useDestinations } from '../../context/GlobalDataContext';
 
 // Import chart components from Recharts
 import { 
@@ -24,25 +24,29 @@ import {
 // Environmental Data Page component
 export default function EnvironmentalDataPage() {
 
+  // Destinations come from the database (with mock fallback)
+  const { destinations } = useDestinations();
+
   // Get only destinations that have environmental data
   const dataWithEnv = destinations.filter(d => d.environmentalData);
   
   // Calculate the average Air Quality Index (AQI)
   // Math.round() is used to get a whole number
+  const count = dataWithEnv.length || 1; // avoid dividing by zero while data loads
   const avgAQI = Math.round(
     dataWithEnv.reduce(
-      (acc, curr) => acc + curr.environmentalData.airQuality, 
+      (acc, curr) => acc + (Number(curr.environmentalData.airQuality) || 0), 
       0
-    ) / dataWithEnv.length
+    ) / count
   );
 
   // Calculate the average biodiversity index
   // toFixed(1) keeps one decimal place
   const avgBio = (
     dataWithEnv.reduce(
-      (acc, curr) => acc + curr.environmentalData.biodiversityIndex, 
+      (acc, curr) => acc + (Number(curr.environmentalData.biodiversityIndex) || 0), 
       0
-    ) / dataWithEnv.length
+    ) / count
   ).toFixed(1);
 
 
@@ -327,7 +331,7 @@ export default function EnvironmentalDataPage() {
 
                   {/* Display carbon footprint */}
                   <td className="p-4 text-gray-600">
-                    {dest.environmentalData.carbonFootprint} kg/visitor
+                    {typeof dest.environmentalData.carbonFootprint === 'number' ? `${dest.environmentalData.carbonFootprint} kg/visitor` : dest.environmentalData.carbonFootprint}
                   </td>
 
                 </tr>

@@ -55,10 +55,10 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const register = async ({ name, email, password, country }) => {
+  const register = async ({ name, email, password, country, preferences }) => {
     try {
       const data = await apiRequest('/auth/register', {
-        method: 'POST', body: { name, email, password, country }, auth: false,
+        method: 'POST', body: { name, email, password, country, preferences }, auth: false,
       });
       return { success: true, message: data.message };
     } catch (e) {
