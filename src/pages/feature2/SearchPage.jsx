@@ -1,28 +1,25 @@
 /**
  * SearchPage - Global search results page with sidebar filtering.
  */
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { destinations } from '../../data/destinations';
+import { useDestinations } from '../../context/GlobalDataContext';
 import { HiOutlineMagnifyingGlass, HiStar } from 'react-icons/hi2';
 
 export default function SearchPage() {
   const [searchParams] = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
   
+  const { destinations } = useDestinations(); // from the database
   const [query, setQuery] = useState(initialQuery);
-  const [results, setResults] = useState([]);
-  
-  useEffect(() => {
-    if (query) {
-      setResults(destinations.filter(d => 
-        d.name.toLowerCase().includes(query.toLowerCase()) || 
-        d.description.toLowerCase().includes(query.toLowerCase())
-      ));
-    } else {
-      setResults(destinations);
-    }
-  }, [query]);
+
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return destinations;
+    return destinations.filter(d =>
+      [d.name, d.description, d.location, d.category].some(t => String(t || '').toLowerCase().includes(q))
+    );
+  }, [query, destinations]);
 
   return (
     <div className="p-6 max-w-7xl mx-auto flex flex-col md:flex-row gap-8">
@@ -90,7 +87,7 @@ export default function SearchPage() {
                     <HiStar className="text-amber-400 mr-1" />
                     <span className="font-medium">{dest.rating}</span>
                   </div>
-                  <span className="font-bold text-eco-ocean">${dest.price}</span>
+                  <span className="font-bold text-eco-ocean">{Number(dest.price) > 0 ? `$${dest.price}` : 'Free'}</span>
                 </div>
               </div>
             </Link>
