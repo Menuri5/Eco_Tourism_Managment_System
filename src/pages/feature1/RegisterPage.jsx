@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 // Link for page links without reloading, useNavigate to redirect the user from code
 import { Link, useNavigate } from 'react-router-dom';
 // Travel category list loaded from a local data file (used for the preference checkboxes)
-import { categories } from '../../data/categories';
+import { useCategories } from '../../context/GlobalDataContext';
 import { useAuth } from '../../context/AuthContext';
 // RegisterPage component - sign-up form for new users
 export default function RegisterPage() {
@@ -21,6 +21,7 @@ export default function RegisterPage() {
   });
   // Array of selected category ids (travel preferences), starts empty
   const [preferences, setPreferences] = useState([]);
+  const { categories } = useCategories(); // from the database
   // Function used to redirect to another page
   const navigate = useNavigate();
   const { register } = useAuth();
@@ -72,6 +73,8 @@ export default function RegisterPage() {
       name: formData.fullName,
       email: formData.email,
       password: formData.password,
+      // category names are what the recommendations page matches against
+      preferences: categories.filter(c => preferences.includes(c.id)).map(c => c.name),
     });
     setLoading(false);
 
