@@ -36,13 +36,15 @@ export default function RecommendationsPage() {
   const { destinations, loading } = useDestinations();
   const preferences = Array.isArray(user?.preferences) ? user.preferences : [];
 
-  const recommended = useMemo(() => {
-    return destinations
+    const recommended = useMemo(() => {
+    const scored = destinations
       .map((d) => ({ ...d, ...scoreOf(d, preferences) }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 8);
+      .sort((a, b) => b.score - a.score);
+    // If the user picked interests, show only matching destinations.
+    // With no interests (or no matches) fall back to the top-rated ones.
+    const matches = scored.filter((d) => d.matched);
+    return (matches.length > 0 ? matches : scored).slice(0, 8);
   }, [destinations, preferences]);
-
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-8">
       <div className="bg-gradient-to-r from-eco-ocean to-cyan-600 rounded-2xl p-8 text-white shadow-lg relative overflow-hidden">
