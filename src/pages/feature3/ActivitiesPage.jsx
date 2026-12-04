@@ -3,16 +3,21 @@
  */
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { destinations } from '../../data/destinations';
+import { useDestinations } from '../../context/GlobalDataContext';
 
 export default function ActivitiesPage() {
   // Get the destination 'id' from the URL parameters using react-router-dom
   const { id } = useParams();
+  const { destinations, loading } = useDestinations(); // from the database
   
   // Find the matching destination from the mock data array, parsing id string to integer
   const dest = destinations.find(d => d.id === parseInt(id));
 
   // Render a fallback 'Not Found' view if the destination ID doesn't exist
+  if (!dest && loading) {
+    return <div className="p-12 text-center text-gray-500">Loading...</div>;
+  }
+
   if (!dest) {
     return (
       <div className="p-12 text-center">
