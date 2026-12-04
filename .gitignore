@@ -5,5 +5,8 @@ dist/
 .env.*.local
 *.log
 .DS_Store
+<<<<<<< HEAD
+=======
 # Local editor/agent config
 .claude/
+>>>>>>> 4d1c354540a1c857ed8bec7f3de1b3678433a315

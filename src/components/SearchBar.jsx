@@ -9,7 +9,9 @@ import { HiMagnifyingGlass } from 'react-icons/hi2'; // search/magnifying glass 
 // - onChange: function called every time the user types — updates parent's state
 // - onSearch: OPTIONAL function called when the form is submitted (Enter key or Search button click)
 // - placeholder: customizable placeholder text, defaults to "Search destinations..."
-export default function SearchBar({ value, onChange, onSearch, placeholder = "Search destinations..." }) {
+// - label: accessible name for the input. Defaults to the placeholder, because the
+//   magnifying glass is decorative and a placeholder alone is not an accessible name.
+export default function SearchBar({ value, onChange, onSearch, placeholder = "Search destinations...", label }) {
   
   // Called when the form is submitted (pressing Enter, or clicking the Search button)
   const handleSubmit = (e) => {
@@ -19,7 +21,7 @@ export default function SearchBar({ value, onChange, onSearch, placeholder = "Se
 
   return (
     // Using a <form> (not just a <div>) means pressing Enter while typing also triggers search — free functionality
-    <form onSubmit={handleSubmit} className="relative w-full max-w-lg">
+    <form role="search" onSubmit={handleSubmit} className="relative w-full max-w-lg">
       <div className="relative flex items-center">
         
         {/* Search icon, positioned inside the input on the left */}
@@ -28,6 +30,7 @@ export default function SearchBar({ value, onChange, onSearch, placeholder = "Se
         
         <input
           type="text"
+          aria-label={label || placeholder}
           value={value} // controlled input — parent owns the actual text state
           onChange={(e) => onChange(e.target.value)} // every keystroke bubbles up to parent via onChange
           placeholder={placeholder}

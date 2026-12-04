@@ -14,6 +14,8 @@ const favouriteRoutes = require('./routes/favouriteRoutes');
 const guideRoutes = require('./routes/guideRoutes');
 const campaignRoutes = require('./routes/campaignRoutes');
 const stayRoutes = require('./routes/stayRoutes');
+const recommendationRoutes = require('./routes/recommendationRoutes');
+const chatRoutes = require('./routes/chatRoutes');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -29,7 +31,12 @@ app.get('/', (req, res) => {
 });
 
 app.get('/api/test-db', async (req, res) => {
-  const { error } = await supabase.auth.getSession();
+  // auth.getSession() only reads local state: it returns no error even when the
+  // API key is wrong, so it reported a healthy database while every data route
+  // failed. A real read is the only honest check.
+  const { error } = await supabase
+    .from('categories')
+    .select('id', { count: 'exact', head: true });
   if (error) return res.status(500).json({ connected: false, error: error.message });
   res.json({ connected: true, message: 'Supabase connected successfully' });
 });
@@ -46,6 +53,8 @@ app.use('/api/favourites', favouriteRoutes);
 app.use('/api/guides', guideRoutes);
 app.use('/api/campaigns', campaignRoutes);
 app.use('/api/stays', stayRoutes);
+app.use('/api/recommendations', recommendationRoutes);
+app.use('/api/chat', chatRoutes);
 
 // à¶±à·œà¶¯à¶±à·Šà¶±à· route
 app.use((req, res) => {
@@ -57,6 +66,20 @@ app.use((err, req, res, next) => {
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Invalid JSON body' });
   }
+  // An oversized body is a client mistake, not a server fault. It was falling
+  // through to the 500 branch below, which also logged a full stack trace —
+  // letting anyone flood the logs by repeatedly posting a large body.
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Request body too large' });
+  }
+
+  // body-parser and friends raise http-errors, which carry a 4xx status and
+  // expose: true when the message is safe to return to the client.
+  const status = err.status || err.statusCode;
+  if (status >= 400 && status < 500) {
+    return res.status(status).json({ error: err.expose ? err.message : 'Bad request' });
+  }
+
   console.error(err);
   res.status(500).json({ error: 'Internal server error' });
 });

@@ -53,8 +53,10 @@ export default function Footer() {
                 <h3 className="text-sm font-semibold leading-6 text-white">Support</h3>
                 <ul role="list" className="mt-6 space-y-4">
                   <li><Link to="/help" className="text-sm leading-6 hover:text-white">Help Center</Link></li>
-                  <li><Link to="/contact" className="text-sm leading-6 hover:text-white">Contact</Link></li>
-                  <li><Link to="/faqs" className="text-sm leading-6 hover:text-white">FAQs</Link></li>
+                  {/* The routes are /support and /help; /contact and /faqs do
+                      not exist and landed on the 404 page. */}
+                  <li><Link to="/support" className="text-sm leading-6 hover:text-white">Contact</Link></li>
+                  <li><Link to="/help" className="text-sm leading-6 hover:text-white">FAQs</Link></li>
                 </ul>
               </div>
             </div>

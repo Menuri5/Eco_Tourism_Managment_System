@@ -103,20 +103,20 @@ const SupportPage = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* Name field (required) */}
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Your Name</label>
-                    <input type="text" required className="w-full border border-gray-300 rounded-md p-3 focus:ring-eco-ocean focus:border-eco-ocean" placeholder="John Doe" />
+                    <label htmlFor="support-name" className="block text-sm font-medium text-gray-700 mb-1">Your Name</label>
+                    <input id="support-name" name="name" type="text" required className="w-full border border-gray-300 rounded-md p-3 focus:ring-eco-ocean focus:border-eco-ocean" placeholder="John Doe" />
                   </div>
                   {/* Email field (required, browser checks the email format) */}
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
-                    <input type="email" required className="w-full border border-gray-300 rounded-md p-3 focus:ring-eco-ocean focus:border-eco-ocean" placeholder="john@example.com" />
+                    <label htmlFor="support-email" className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                    <input id="support-email" name="email" type="email" required className="w-full border border-gray-300 rounded-md p-3 focus:ring-eco-ocean focus:border-eco-ocean" placeholder="john@example.com" />
                   </div>
                 </div>
 
                 {/* Category dropdown - the first option has an empty value, so "required" forces the user to pick a real category */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
-                  <select required className="w-full border border-gray-300 rounded-md p-3 focus:ring-eco-ocean focus:border-eco-ocean bg-white">
+                  <label htmlFor="support-category" className="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                  <select id="support-category" name="category" required className="w-full border border-gray-300 rounded-md p-3 focus:ring-eco-ocean focus:border-eco-ocean bg-white">
                     <option value="">Select a category</option>
                     <option value="general">General Inquiry</option>
                     <option value="booking">Booking Issue</option>
@@ -129,19 +129,19 @@ const SupportPage = () => {
 
                 {/* Subject field (required) */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Subject</label>
-                  <input type="text" required className="w-full border border-gray-300 rounded-md p-3 focus:ring-eco-ocean focus:border-eco-ocean" placeholder="How can we help?" />
+                  <label htmlFor="support-subject" className="block text-sm font-medium text-gray-700 mb-1">Subject</label>
+                  <input id="support-subject" name="subject" type="text" required className="w-full border border-gray-300 rounded-md p-3 focus:ring-eco-ocean focus:border-eco-ocean" placeholder="How can we help?" />
                 </div>
 
                 {/* Message field - a 4-row text area (required) */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Message</label>
-                  <textarea rows="4" required className="w-full border border-gray-300 rounded-md p-3 focus:ring-eco-ocean focus:border-eco-ocean" placeholder="Describe your issue in detail..."></textarea>
+                  <label htmlFor="support-message" className="block text-sm font-medium text-gray-700 mb-1">Message</label>
+                  <textarea id="support-message" name="message" rows="4" required className="w-full border border-gray-300 rounded-md p-3 focus:ring-eco-ocean focus:border-eco-ocean" placeholder="Describe your issue in detail..."></textarea>
                 </div>
 
                 {/* File attachment area (optional) */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Attachments (Optional)</label>
+                  <label htmlFor="support-attachment" className="block text-sm font-medium text-gray-700 mb-1">Attachments (Optional)</label>
                   {/* Dashed upload box - the border turns ocean-colored on hover */}
                   <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md hover:border-eco-ocean transition-colors">
                     <div className="space-y-1 text-center">
@@ -153,7 +153,7 @@ const SupportPage = () => {
                         {/* "Upload a file" link - the real file input is hidden (sr-only), and clicking the label opens the file picker */}
                         <label className="relative cursor-pointer bg-white rounded-md font-medium text-eco-ocean hover:text-cyan-800 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-eco-ocean">
                           <span>Upload a file</span>
-                          <input type="file" className="sr-only" />
+                          <input id="support-attachment" name="attachment" type="file" className="sr-only" />
                         </label>
                         {/* Text only - drag and drop is not actually handled in the code */}
                         <p className="pl-1">or drag and drop</p>
