@@ -64,3 +64,42 @@ export async function apiRequest(path, options = {}) {
   }
   return data;
 }
+/**
+ * Current weather for a destination.
+ * Public endpoint, so no token is sent. Returns null when the feature is not
+ * configured or the provider is unavailable, so callers can simply hide the
+ * weather panel instead of surfacing an error to a tourist.
+ */
+export async function fetchDestinationWeather(destinationId) {
+  try {
+    const { data } = await apiRequest(`/destinations/${destinationId}/weather`, { auth: false });
+    return data;
+  } catch (err) {
+    if (err.status === 503 || err.status === 502 || err.status === 422) return null;
+    throw err;
+  }
+}
+
+/**
+ * Sends one chat message to the live AI assistant.
+ *
+ * Public endpoint, so no token is sent. Returns null when the assistant is not
+ * configured or the provider is down, which lets the caller fall back to the
+ * built-in keyword replies without showing the tourist an error.
+ *
+ * @param {string} message
+ * @param {Array<{ role: 'user'|'assistant', content: string }>} history
+ */
+export async function sendChatMessage(message, history = []) {
+  try {
+    const { data } = await apiRequest('/chat', {
+      method: 'POST',
+      auth: false,
+      body: { message, history },
+    });
+    return data;
+  } catch (err) {
+    if (err.status === 503 || err.status === 502) return null;
+    throw err;
+  }
+}
