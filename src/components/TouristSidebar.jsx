@@ -10,8 +10,8 @@ import { HiFunnel } from 'react-icons/hi2';            // funnel/filter icon
 export default function TouristSidebar() {
   // Show live weather for the first few destinations that have coordinates.
   const { destinations } = useDestinations();
-  const weatherSpots = (destinations || [])
-    .filter((d) => d.lat != null && d.lng != null && d.id > 0)
+    const weatherSpots = (destinations || [])
+    .filter((d) => d.id > 0 && (d.coordinates || (d.lat != null && d.lng != null)))
     .slice(0, 2);
 
   return (
