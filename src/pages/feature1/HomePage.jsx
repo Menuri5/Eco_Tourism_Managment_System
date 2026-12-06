@@ -3,9 +3,9 @@
  * The main landing page featuring hero section, featured destinations, categories, and campaigns.
  */
 // Import React so this file can use JSX
-import React from 'react';
+import React, { useState } from 'react';
 // Link is used for navigation buttons without reloading the page
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 // Review data loaded from a local data file (used in the Testimonials section)
 import { reviews } from '../../data/reviews';
 // Reusable card components shared with other pages
@@ -21,6 +21,18 @@ import { useDestinations, useCategories, useCampaigns } from '../../context/Glob
 
 // HomePage component - the main landing page of the website
 export default function HomePage() {
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const navigate = useNavigate();
+
+  const handleSearch = (value) => {
+    const query = value.trim();
+
+    if (!query) return;
+
+    navigate(`/search?q=${encodeURIComponent(query)}`);
+  };
+
   // Get the full lists of destinations, categories and campaigns from the global context
   const { destinations } = useDestinations();
   const { categories } = useCategories();
@@ -64,7 +76,11 @@ export default function HomePage() {
           
           {/* Frosted glass box (semi-transparent white with blur) holding the search bar */}
           <div className="bg-white/10 backdrop-blur-md p-4 rounded-xl mb-8 max-w-3xl mx-auto border border-white/20">
-             <SearchBar />
+             <SearchBar 
+              value={searchQuery}
+              onChange={setSearchQuery}
+              onSearch={handleSearch}
+             />
           </div>
           
           {/* Call-to-action buttons: stacked on mobile, side by side on small screens and up */}

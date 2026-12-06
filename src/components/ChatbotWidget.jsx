@@ -8,7 +8,8 @@
  * falls back to the built-in keyword replies.
  */
 import React, { useState, useRef, useEffect } from 'react';
-import { HiChatBubbleOvalLeftEllipsis, HiXMark, HiPaperAirplane } from 'react-icons/hi2';
+import { HiChatBubbleOvalLeftEllipsis, HiXMark, HiPaperAirplane, HiArrowsPointingOut } from 'react-icons/hi2';
+import { useNavigate } from 'react-router-dom';
 // icons: chat bubble icon, X (close) icon, paper airplane (send) icon
 import { useChat } from '../context/ChatContext';
 
@@ -30,6 +31,13 @@ function FormattedText({ text }) {
 
 export default function ChatbotWidget() {
   const { isOpen, messages, isTyping, openChat, closeChat, sendMessage } = useChat();
+
+  const navigate = useNavigate();
+
+  const handleExpand = () => {
+    closeChat();
+    navigate('/chat-history');
+  };
 
   // What the user is currently typing in the input box
   const [inputValue, setInputValue] = useState('');
@@ -84,15 +92,40 @@ export default function ChatbotWidget() {
         <div className="bg-white rounded-xl shadow-2xl w-80 h-96 flex flex-col overflow-hidden border border-gray-200 animate-in slide-in-from-bottom-5">
 
           {/* Header bar with title + close button */}
+
           <div className="bg-eco-forest text-white px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <HiChatBubbleOvalLeftEllipsis className="h-5 w-5" />
               <span className="font-semibold">EcoLanka Assistant</span>
             </div>
-            <button onClick={closeChat} aria-label="Close chat" className="hover:bg-green-700 p-1 rounded transition-colors">
-              <HiXMark className="h-5 w-5" /> {/* closes chat window, back to bubble */}
-            </button>
+
+            <div className="flex items-center gap-2">
+
+              {/* Expand chat button */}
+              <button
+                type="button"
+                onClick={handleExpand}
+                aria-label="Expand chat"
+                title="Expand chat"
+                className="hover:bg-green-700 p-1 rounded transition-colors"
+              >
+                <HiArrowsPointingOut className="h-5 w-5" />
+              </button>
+
+              {/* Close chat button */}
+              <button
+                type="button"
+                onClick={closeChat}
+                aria-label="Close chat"
+                className="hover:bg-green-700 p-1 rounded transition-colors"
+              >
+                <HiXMark className="h-5 w-5" />
+              </button>
+
+            </div>
           </div>
+
+        
 
           {/* Scrollable message list */}
           <div className="flex-1 p-4 overflow-y-auto bg-gray-50 flex flex-col gap-3 scrollbar-thin scrollbar-thumb-gray-300">

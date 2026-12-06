@@ -44,6 +44,15 @@ export default function Header() {
     { name: 'About', path: '/about' },
   ];
 
+const touristLinks = [
+  { name: 'My Favourites', path: '/favourites' },
+  { name: 'My Reviews', path: '/reviews' },
+  { name: 'Recommendations', path: '/recommendations' },
+  { name: 'Search Destinations', path: '/search' },
+  { name: 'Chat History', path: '/chat-history' },
+];
+
+
   return (
     // sticky top-0 = header stays fixed at the top of the page even when scrolling
     <header className="sticky top-0 z-50 bg-white shadow-sm">
@@ -158,6 +167,20 @@ export default function Header() {
                     {/* Dashboard link changes destination based on role -> admin goes to admin dashboard, normal user goes to their own dashboard */}
                     <Link to={user?.role === 'admin' ? '/admin/dashboard' : '/dashboard'} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Dashboard</Link>
                     
+                    {user?.role === 'tourist' &&
+                      touristLinks.map((item) => (
+                        <Link
+                          key={item.path}
+                          to={item.path}
+                          onClick={() => setProfileDropdownOpen(false)}
+                          className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        >
+                          {item.name}
+                        </Link>
+                      ))
+                    }
+
+                    
                     <button onClick={handleLogout} className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Sign out</button>
                   </div>
                 )}
@@ -242,6 +265,18 @@ export default function Header() {
                       >
                         Dashboard
                       </Link>
+                      {user?.role === 'tourist' &&
+                        touristLinks.map((item) => (
+                          <Link
+                            key={item.path}
+                            to={item.path}
+                            onClick={() => setMobileMenuOpen(false)}
+                            className="-mx-3 block rounded-lg px-3 py-2.5 text-base font-semibold leading-7 text-gray-900 hover:bg-gray-50"
+                          >
+                            {item.name}
+                          </Link>
+                        ))
+                      }
                       <button
                         onClick={() => { handleLogout(); setMobileMenuOpen(false); }} // logs out AND closes menu, in one click
                         className="-mx-3 block w-full text-left rounded-lg px-3 py-2.5 text-base font-semibold leading-7 text-gray-900 hover:bg-gray-50"
