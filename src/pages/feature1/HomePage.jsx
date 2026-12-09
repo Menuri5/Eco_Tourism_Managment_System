@@ -6,6 +6,8 @@
 import React from 'react';
 // Link is used for navigation buttons without reloading the page
 import { Link } from 'react-router-dom';
+import TouristMap from '../../TouristMap';
+import Chatbot from '../../Chatbot';
 // Review data loaded from a local data file (used in the Testimonials section)
 import { reviews } from '../../data/reviews';
 // Reusable card components shared with other pages
@@ -109,6 +111,30 @@ export default function HomePage() {
           </Link>
         </div>
       </section>
+
+{/* Interactive Tourist Map */}
+<section className="py-20 px-4 bg-white w-full">
+  <div className="max-w-7xl mx-auto">
+
+    <div className="text-center mb-10">
+      <h2 className="text-3xl font-bold text-gray-800 mb-4">
+        Explore Sri Lanka on the Map
+      </h2>
+
+      <p className="text-gray-600 max-w-2xl mx-auto">
+        Discover beautiful eco-tourism destinations
+        across Sri Lanka. Click on the red markers
+        to explore each destination.
+      </p>
+    </div>
+
+    <div className="rounded-xl overflow-hidden shadow-lg border border-gray-200">
+      <TouristMap />
+    </div>
+
+  </div>
+</section>
+
 
       {/* Explore by Category */}
       <section className="py-20 bg-white px-4 w-full">
@@ -242,6 +268,8 @@ export default function HomePage() {
           </Link>
         </div>
       </section>
+      <Chatbot />
     </div>
+  
   );
 }
