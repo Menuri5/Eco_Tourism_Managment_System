@@ -7,6 +7,7 @@ import React from 'react';
 // Link is used for navigation buttons without reloading the page
 import { Link } from 'react-router-dom';
 import TouristMap from '../../TouristMap';
+import Chatbot from '../../Chatbot';
 // Review data loaded from a local data file (used in the Testimonials section)
 import { reviews } from '../../data/reviews';
 // Reusable card components shared with other pages
@@ -267,6 +268,8 @@ export default function HomePage() {
           </Link>
         </div>
       </section>
+      <Chatbot />
     </div>
+  
   );
 }
