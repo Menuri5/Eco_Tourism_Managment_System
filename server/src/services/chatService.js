@@ -164,6 +164,13 @@ const reply = async (message, history = [], user = {}, deps = {}) => {
     throw fail('Chat assistant is unreachable', 502);
   }
 
+  if (!res.ok) {
+    console.error('[Gemini API Error]', {
+      status: res.status,
+      statusText: res.statusText,
+      model: MODEL,
+    });
+  }
   if (res.status === 401 || res.status === 403) {
     throw fail('Chat provider rejected the API key', 503);
   }

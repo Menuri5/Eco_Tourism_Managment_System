@@ -30,7 +30,20 @@ function FormattedText({ text }) {
 }
 
 export default function ChatbotWidget() {
-  const { isOpen, messages, isTyping, openChat, closeChat, sendMessage } = useChat();
+  const {
+    isOpen,
+    messages,
+    isTyping,
+    isLoadingHistory,
+    isBusy,
+    chatError,
+    historyLoadFailed,
+    retryHistory,
+    sessionKey,
+    openChat,
+    closeChat,
+    sendMessage,
+  } = useChat();
 
   const navigate = useNavigate();
 
@@ -41,6 +54,10 @@ export default function ChatbotWidget() {
 
   // What the user is currently typing in the input box
   const [inputValue, setInputValue] = useState('');
+
+  useEffect(() => {
+    setInputValue('');
+  }, [sessionKey]);
 
   // A reference to an empty invisible div at the bottom of the chat
   // used to auto-scroll to the latest message
@@ -56,12 +73,16 @@ export default function ChatbotWidget() {
   }, [messages, isTyping, isOpen]);
 
   // Called when user submits the message form (presses Enter or clicks send)
-  const handleSend = (e) => {
-    e.preventDefault(); // stop page from reloading (default form behavior)
-    if (!inputValue.trim() || isTyping) return; // ignore empty messages and double sends
+  const handleSend = async (e) => {
+    e.preventDefault();
 
-    sendMessage(inputValue); // context appends the user message, then the reply
-    setInputValue(''); // clear the input box
+    if (!inputValue.trim() || isBusy) return;
+
+    const success = await sendMessage(inputValue);
+
+    if (success) {
+      setInputValue('');
+    }
   };
 
   return (
@@ -125,18 +146,26 @@ export default function ChatbotWidget() {
             </div>
           </div>
 
-        
+
 
           {/* Scrollable message list */}
           <div className="flex-1 p-4 overflow-y-auto bg-gray-50 flex flex-col gap-3 scrollbar-thin scrollbar-thumb-gray-300">
+            {isLoadingHistory && (
+              <div
+                role="status"
+                className="text-center text-sm text-gray-500 py-3"
+              >
+                Loading chat history...
+              </div>
+            )}
+
             {messages.map((msg) => (
               <div
                 key={msg.id}
-                className={`max-w-[80%] rounded-lg p-3 text-sm whitespace-pre-wrap ${
-                  msg.sender === 'bot'
-                    ? 'bg-white border border-gray-200 text-gray-800 self-start'  // bot message: white bubble, left side
-                    : 'bg-eco-ocean text-white self-end'                          // user message: blue bubble, right side
-                }`}
+                className={`max-w-[80%] rounded-lg p-3 text-sm whitespace-pre-wrap ${msg.sender === 'bot'
+                  ? 'bg-white border border-gray-200 text-gray-800 self-start'  // bot message: white bubble, left side
+                  : 'bg-eco-ocean text-white self-end'                          // user message: blue bubble, right side
+                  }`}
               >
                 <FormattedText text={msg.text} />
               </div>
@@ -152,6 +181,33 @@ export default function ChatbotWidget() {
             )}
 
             {/* invisible anchor div — scrollIntoView() targets this to auto-scroll down */}
+
+
+            {chatError && (
+              <div
+                role="alert"
+                className="bg-red-50 border border-red-200
+                          text-red-600 text-xs rounded-lg p-3"
+              >
+                <p>{chatError}</p>
+
+                {historyLoadFailed && (
+                  <button
+                    type="button"
+                    onClick={retryHistory}
+                    disabled={isLoadingHistory}
+                    className="mt-2 px-3 py-1.5 bg-eco-forest
+                   text-white rounded-md text-xs
+                   font-medium hover:bg-green-700
+                   disabled:opacity-50"
+                  >
+                    Retry
+                  </button>
+                )}
+              </div>
+            )}
+
+
             <div ref={messagesEndRef} />
           </div>
 
@@ -162,15 +218,21 @@ export default function ChatbotWidget() {
                 type="text"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)} // update state on every keystroke (controlled input)
-                placeholder={isTyping ? 'Thinking…' : 'Type a message...'}
-                disabled={isTyping}
+                placeholder={
+                  isLoadingHistory
+                    ? 'Loading history...'
+                    : isTyping
+                      ? 'Thinking...'
+                      : 'Type a message...'
+                }
+                disabled={isBusy}
                 maxLength={1000}
                 className="w-full pl-3 pr-10 py-2 bg-gray-100 border-transparent rounded-lg text-sm focus:ring-2 focus:ring-eco-forest focus:bg-white focus:border-transparent outline-none disabled:opacity-60"
               />
               <button
                 type="submit"
                 aria-label="Send message"
-                disabled={!inputValue.trim() || isTyping} // disabled while empty or awaiting a reply
+                disabled={!inputValue.trim() || isBusy}
                 className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-eco-forest disabled:text-gray-400 hover:text-green-700 transition-colors"
               >
                 <HiPaperAirplane className="h-5 w-5" />
