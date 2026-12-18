@@ -1,7 +1,9 @@
+const { sanitizeText } = require('../utils/sanitize');
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// XSS වළක්වන්න < > ඉවත් කරනවා
-const clean = (v) => String(v).replace(/[<>]/g, '').trim();
+// Strips HTML tags and control characters (XSS defence in depth)
+const clean = (v) => sanitizeText(v);
 
 const passwordError = (password) => {
   if (typeof password !== 'string' || password.length < 8) return 'Password must be at least 8 characters';
@@ -59,9 +61,9 @@ const validateProfileUpdate = (req, res, next) => {
   if (body.avatar_url !== undefined && !/^https?:\/\//.test(String(body.avatar_url))) {
     return res.status(400).json({ error: 'avatar_url must start with http:// or https://' });
   }
-    const limits = { username: 50, phone: 30, address: 200, bio: 500 };
+  const limits = { username: 50, phone: 30, address: 200, bio: 500 };
   for (const [key, max] of Object.entries(limits)) {
-    if (body[key] !== undefined) body[key] = clean(body[key]).slice(0, max);
+    if (body[key] !== undefined) body[key] = sanitizeText(body[key], { multiline: key === 'bio', max });
   }
   if (Array.isArray(body.preferences)) {
     body.preferences = body.preferences.slice(0, 20).map((p) => clean(p).slice(0, 50));

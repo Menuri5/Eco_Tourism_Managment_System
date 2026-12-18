@@ -10,7 +10,13 @@ Protected routes need this header (token **without quotes**):
 ```
 Authorization: Bearer <access_token>
 ```
-Access tokens expire after 1 hour. Log in again to get a new one.
+Access tokens last **24 hours** (Supabase Dashboard â†’ Authentication â†’ Sessions â†’ JWT expiry = `86400`; the Supabase default is 1 hour). The frontend refreshes the token automatically with the refresh token; after it fully expires, log in again.
+
+### Password security
+Passwords are never stored or handled by our code. Supabase Auth hashes them with **bcrypt** (salted, work factor managed by Supabase) and we only ever receive tokens.
+
+### Input sanitising (XSS defence)
+All free-text fields (profile name/bio/address, review title/text, chat messages) pass through `server/src/utils/sanitize.js`, which strips HTML tags, `<` `>` and control characters and trims whitespace before saving. React also escapes output, so this is a second layer.
 
 ---
 
@@ -58,6 +64,11 @@ Body (any of): `{ "name": "...", "country": "...", "preferences": ["wildlife"], 
 - `403`: `{ "error": "Forbidden: insufficient permissions" }`
 
 ---
+
+### POST /api/profile/avatar  (any logged-in user)
+Upload a profile photo. Body: `{ "image": "data:image/jpeg;base64,..." }` (JPEG, PNG or WebP, max 300 KB; the website resizes to 256x256 first). The file type and its first bytes are checked, the file is stored in the public Supabase Storage bucket `avatars` (create it once with `server/db/004_avatars_bucket.sql`), and `profiles.avatar_url` is updated.
+- `200`: `{ "message": "Profile photo updated", "user": {...} }`
+- `400`: missing/unsupported/corrupt image, `401`: not logged in, `413`: over 300 KB
 
 ## Status codes
 | Code | Meaning |
