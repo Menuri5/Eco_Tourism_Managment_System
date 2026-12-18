@@ -20,9 +20,16 @@ const chatRoutes = require('./routes/chatRoutes');
 const app = express();
 app.set('trust proxy', 1);
 app.use(helmet());
+const allowedOrigins = [process.env.FRONTEND_URL].filter(Boolean);
 app.use(cors({
-  origin: [process.env.FRONTEND_URL, 'http://localhost:3000'].filter(Boolean),
+  origin: (origin, callback) => {
+    const ok = !origin || allowedOrigins.includes(origin) || /^http:\/\/localhost:\d+$/.test(origin);
+    callback(null, ok);
+  },
 }));
+// A profile photo is a larger JSON body than anything else; this must come first
+// so the 100kb parser below does not reject it.
+app.use('/api/profile/avatar', express.json({ limit: '450kb' }));
 app.use(express.json({ limit: '100kb' }));
 app.use('/api', apiLimiter);
 
@@ -56,18 +63,18 @@ app.use('/api/stays', stayRoutes);
 app.use('/api/recommendations', recommendationRoutes);
 app.use('/api/chat', chatRoutes);
 
-// à¶±à·œà¶¯à¶±à·Šà¶±à· route
+// Ã Â¶Â±Ã Â·Å“Ã Â¶Â¯Ã Â¶Â±Ã Â·Å Ã Â¶Â±Ã Â·Â route
 app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });
 });
 
-// Error handler (à¶šà·à¶©à·”à¶«à·” JSON body à·€à¶½à¶§ stack trace à·€à·™à¶±à·”à·€à¶§ 400)
+// Error handler (Ã Â¶Å¡Ã Â·ÂÃ Â¶Â©Ã Â·â€Ã Â¶Â«Ã Â·â€ JSON body Ã Â·â‚¬Ã Â¶Â½Ã Â¶Â§ stack trace Ã Â·â‚¬Ã Â·â„¢Ã Â¶Â±Ã Â·â€Ã Â·â‚¬Ã Â¶Â§ 400)
 app.use((err, req, res, next) => {
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Invalid JSON body' });
   }
   // An oversized body is a client mistake, not a server fault. It was falling
-  // through to the 500 branch below, which also logged a full stack trace —
+  // through to the 500 branch below, which also logged a full stack trace â€”
   // letting anyone flood the logs by repeatedly posting a large body.
   if (err.type === 'entity.too.large') {
     return res.status(413).json({ error: 'Request body too large' });

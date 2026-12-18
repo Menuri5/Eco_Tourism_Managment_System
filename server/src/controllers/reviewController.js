@@ -1,4 +1,5 @@
 const supabase = require('../config/supabaseClient');
+const { sanitizeText } = require('../utils/sanitize');
 const { parsePaging, paged } = require('../utils/crud');
 
 const STATUSES = ['pending', 'approved', 'rejected'];
@@ -6,8 +7,8 @@ const STATUSES = ['pending', 'approved', 'rejected'];
 // Validate the body of a new / edited review
 const validateReview = (body) => {
   const rating = Number(body?.rating);
-  const title = String(body?.title ?? '').trim();
-  const text = String(body?.text ?? '').trim();
+  const title = sanitizeText(body?.title);
+  const text = sanitizeText(body?.text, { multiline: true });
 
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
     return { error: 'Rating must be a whole number from 1 to 5' };
