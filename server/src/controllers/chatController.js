@@ -1,4 +1,5 @@
 const chat = require('../services/chatService');
+const { sanitizeText } = require('../utils/sanitize');
 
 /**
  * POST /api/chat
@@ -10,7 +11,12 @@ const chat = require('../services/chatService');
  * Body: { message: string, history?: [{ role: 'user'|'assistant', content }] }
  */
 const sendMessage = async (req, res) => {
-  const { message, history } = req.body || {};
+  const { message: rawMessage, history: rawHistory } = req.body || {};
+  const message = typeof rawMessage === 'string' ? sanitizeText(rawMessage, { multiline: true }) : rawMessage;
+  // Earlier turns come from the browser, so they are cleaned the same way
+  const history = Array.isArray(rawHistory)
+    ? rawHistory.map((h) => (h && typeof h.content === 'string' ? { ...h, content: sanitizeText(h.content, { multiline: true }) } : h))
+    : rawHistory;
 
   if (typeof message !== 'string' || !message.trim()) {
     return res.status(400).json({ error: 'Message is required' });

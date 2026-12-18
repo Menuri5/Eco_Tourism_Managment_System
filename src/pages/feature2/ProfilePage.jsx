@@ -2,7 +2,7 @@
  * ProfilePage - User profile and preferences settings.
  */
 import { apiRequest } from '../../api/api';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { HiOutlineUser, HiOutlineEnvelope, HiOutlinePencil, HiOutlinePhone, HiOutlineMapPin } from 'react-icons/hi2';
 export default function ProfilePage() {
@@ -10,6 +10,41 @@ export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null); // { type: 'success' | 'error', text }
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const fileInputRef = useRef(null);
+
+  // Shrink the chosen photo to 256x256 in the browser, then upload it.
+  const handlePhotoChosen = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      return setMessage({ type: 'error', text: 'Please choose a JPEG, PNG or WebP image' });
+    }
+    setUploadingPhoto(true);
+    setMessage(null);
+    try {
+      const bitmap = await createImageBitmap(file);
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const side = Math.min(bitmap.width, bitmap.height);
+      canvas.getContext('2d').drawImage(
+        bitmap,
+        (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side,
+        0, 0, size, size
+      );
+      const image = canvas.toDataURL('image/jpeg', 0.85);
+      const res = await apiRequest('/profile/avatar', { method: 'POST', body: { image } });
+      updateUser(res.user);
+      setMessage({ type: 'success', text: 'Profile photo updated' });
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message || 'Could not upload photo' });
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
 
   // Form state holding editable user profile information with fallback defaults
     const [formData, setFormData] = useState({
@@ -109,9 +144,24 @@ export default function ProfilePage() {
               <img src={user?.avatar || 'https://via.placeholder.com/150'} alt="Profile" className="w-24 h-24 rounded-full border-4 border-white object-cover bg-white" />
              {/* Avatar edit action badge visible only in edit mode */}
               {isEditing && (
-                <button className="absolute bottom-0 right-0 bg-white p-1.5 rounded-full shadow-md text-gray-600 hover:text-eco-ocean border border-gray-200">
-                  <HiOutlinePencil size={14} />
-                </button>
+                <>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={handlePhotoChosen}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current && fileInputRef.current.click()}
+                    disabled={uploadingPhoto}
+                    title="Change profile photo"
+                    className="absolute bottom-0 right-0 bg-white p-1.5 rounded-full shadow-md text-gray-600 hover:text-eco-ocean border border-gray-200 disabled:opacity-50"
+                  >
+                    <HiOutlinePencil size={14} />
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -175,15 +225,15 @@ export default function ProfilePage() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-xs font-medium text-gray-500 mb-1">Current Password</label>
-                    <input type="password" value={passwordData.currentPassword} onChange={e => setPasswordData({...passwordData, currentPassword: e.target.value})} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-ocean focus:outline-none text-sm" placeholder="••••••••" />
+                    <input type="password" value={passwordData.currentPassword} onChange={e => setPasswordData({...passwordData, currentPassword: e.target.value})} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-ocean focus:outline-none text-sm" placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-gray-500 mb-1">New Password</label>
-                    <input type="password" value={passwordData.newPassword} onChange={e => setPasswordData({...passwordData, newPassword: e.target.value})} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-ocean focus:outline-none text-sm" placeholder="••••••••" />
+                    <input type="password" value={passwordData.newPassword} onChange={e => setPasswordData({...passwordData, newPassword: e.target.value})} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-ocean focus:outline-none text-sm" placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-gray-500 mb-1">Confirm New Password</label>
-                    <input type="password" value={passwordData.confirmPassword} onChange={e => setPasswordData({...passwordData, confirmPassword: e.target.value})} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-ocean focus:outline-none text-sm" placeholder="••••••••" />
+                    <input type="password" value={passwordData.confirmPassword} onChange={e => setPasswordData({...passwordData, confirmPassword: e.target.value})} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-eco-ocean focus:outline-none text-sm" placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" />
                   </div>
                 </div>
               </div>
