@@ -4,7 +4,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { HiEnvelope } from 'react-icons/hi2'; // email icon
-import logo from '../assets/logo.svg';
+import logo from '../assets/logo-mark.png';
 
 export default function Footer() {
   return (
@@ -22,13 +22,9 @@ export default function Footer() {
           {/* ---- Column 1: Logo + description (takes 1 of 3 columns) ---- */}
           <div className="space-y-8 xl:col-span-1">
             <Link to="/" className="flex items-center gap-2">
-              <img 
-                className="h-10" 
-                src={logo} 
-                alt="EcoLanka" 
-                style={{ filter: 'brightness(0) invert(1)' }} // same white-logo trick as the sidebar
-              />
-              <span className="text-2xl font-bold text-white">EcoLanka</span>
+              {/* the full-colour logo sits on a white badge so it stays readable on the dark footer */}
+              <img className="h-12 w-auto rounded-xl bg-white p-1.5" src={logo} alt="EcoLanka" />
+              <span className="text-2xl font-bold text-white">Eco Lanka</span>
             </Link>
             <p className="text-sm leading-6">
               Serendib Eco Tourism. Discover the natural beauty of Sri Lanka while preserving its unique ecosystems for future generations.
