@@ -9,15 +9,42 @@ import { useAuth } from '../../context/AuthContext';
 import { useDestinations } from '../../context/GlobalDataContext';
 import { HiStar, HiOutlineSparkles } from 'react-icons/hi2';
 
+
+const PREFERENCE_CATEGORY_MAP = {
+  wildlife: ['wildlife safari'],
+  nature: ['rainforest trails'],
+  beaches: ['marine & coastal'],
+  cultural: ['cultural heritage'],
+  adventure: ['adventure sports'],
+};
+
+
 // Higher score = better match
+
 function scoreOf(dest, preferences) {
-  const cat = String(dest.category || '').toLowerCase();
-  const text = `${cat} ${dest.name || ''} ${(dest.highlights || []).join(' ')}`.toLowerCase();
+  const cat = String(dest.category || '').toLowerCase().trim();
+
+  const text = `${cat} ${dest.name || ''} ${
+    (dest.highlights || []).join(' ')
+  }`.toLowerCase();
+
   let score = 0;
   let matched = null;
+
   preferences.forEach((p) => {
-    const pref = p.toLowerCase();
-    if (cat.includes(pref) || pref.includes(cat)) {
+    const pref = String(p || '').toLowerCase().trim();
+
+    if (!pref) return;
+
+    const mappedCategories =
+      PREFERENCE_CATEGORY_MAP[pref] || [];
+
+    const categoryMatch =
+      mappedCategories.includes(cat) ||
+      (cat !== '' &&
+        (cat.includes(pref) || pref.includes(cat)));
+
+    if (categoryMatch) {
       score += 50;
       matched = matched || p;
     } else if (text.includes(pref)) {
@@ -25,9 +52,13 @@ function scoreOf(dest, preferences) {
       matched = matched || p;
     }
   });
+
   score += (Number(dest.rating) || 0) * 4;
-  score += (Number(dest.environmentalData?.biodiversityIndex) || 0) * 2;
+  score +=
+    (Number(dest.environmentalData?.biodiversityIndex) || 0) * 2;
+
   if (dest.isFeatured) score += 5;
+
   return { score, matched };
 }
 
