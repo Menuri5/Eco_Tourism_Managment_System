@@ -1,8 +1,8 @@
 /**
  * DestinationsPage - Displays a grid of eco-destinations with search and filtering.
  */
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useOutletContext } from 'react-router-dom';
 import { useDestinations, useCategories } from '../../context/GlobalDataContext';
 import { HiOutlineMagnifyingGlass, HiStar } from 'react-icons/hi2';
 import DestinationCard from '../../components/DestinationCard';
@@ -11,28 +11,90 @@ export default function DestinationsPage() {
   // 1. Fetch destinations and categories from global context data
   const { destinations } = useDestinations();
   const { categories } = useCategories();
-  
+
   // 2. Component state for search query, category filtering, sorting, and pagination
+  const {
+    categoryIds,
+    setCategoryIds,
+    maxPrice,
+    minRating,
+  } = useOutletContext();
+
   const [searchQuery, setSearchQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('all');
   const [sortBy, setSortBy] = useState('rating');
   const [currentPage, setCurrentPage] = useState(1);
 
-  // 3. Filter destinations based on category and search query, then sort them accordingly
-  const filteredDestinations = destinations
-    .filter(dest => (categoryFilter === 'all' || dest.categoryId === categoryFilter))
-    .filter(dest => dest.name.toLowerCase().includes(searchQuery.toLowerCase()))
+  // Synchronize the dropdown with the sidebar category selections.
+  const categoryFilter =
+    categoryIds.length === 0
+      ? 'all'
+      : categoryIds.length === 1
+        ? categoryIds[0]
+        : 'multiple';
+
+  // Reset pagination whenever a filter or sorting option changes.
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, categoryIds, maxPrice, minRating, sortBy]);
+
+  // Apply destination filters and sorting.
+  const filteredDestinations = (destinations || [])
+    .filter((dest) => {
+      const query = searchQuery.trim().toLowerCase();
+
+      const matchesSearch =
+        !query ||
+        String(dest.name || '').toLowerCase().includes(query);
+
+      const matchesCategory =
+        categoryIds.length === 0 ||
+        categoryIds.includes(String(dest.categoryId));
+
+      const price = Number(dest.price);
+
+      const matchesPrice =
+        maxPrice === 500 ||
+        (dest.price != null &&
+          Number.isFinite(price) &&
+          price >= 0 &&
+          price <= maxPrice);
+
+      const matchesRating =
+        minRating === 0 ||
+        Number(dest.rating) >= minRating;
+
+      return (
+        matchesSearch &&
+        matchesCategory &&
+        matchesPrice &&
+        matchesRating
+      );
+    })
     .sort((a, b) => {
-      if (sortBy === 'rating') return b.rating - a.rating;
-      if (sortBy === 'price_low') return a.price - b.price;
-      if (sortBy === 'price_high') return b.price - a.price;
+      if (sortBy === 'rating') return Number(b.rating) - Number(a.rating);
+      if (sortBy === 'price_low') return Number(a.price) - Number(b.price);
+      if (sortBy === 'price_high') return Number(b.price) - Number(a.price);
+
       return 0;
     });
 
-  // 4. Pagination configuration and sliced data for the current page
+  // Pagination
   const ITEMS_PER_PAGE = 9;
-  const paginatedDestinations = filteredDestinations.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
-  const totalPages = Math.ceil(filteredDestinations.length / ITEMS_PER_PAGE);
+
+  const totalPages = Math.ceil(
+    filteredDestinations.length / ITEMS_PER_PAGE
+  );
+
+  useEffect(() => {
+    setCurrentPage((previous) =>
+      Math.min(previous, Math.max(1, totalPages))
+    );
+  }, [totalPages]);
+
+  const paginatedDestinations = filteredDestinations.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
@@ -52,17 +114,33 @@ export default function DestinationsPage() {
           />
           <HiOutlineMagnifyingGlass className="absolute left-3 top-2.5 text-gray-400" size={20} />
         </div>
-        
+
         {/* Filter and Sort Dropdowns */}
         <div className="flex w-full md:w-auto gap-4">
           <select
+            aria-label="Filter destinations by category"
             value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
+            onChange={(e) =>
+              setCategoryIds(
+                e.target.value === 'all'
+                  ? []
+                  : [e.target.value]
+              )
+            }
             className="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-eco-ocean"
           >
             <option value="all">All Categories</option>
-            {categories.map(cat => (
-              <option key={cat.id} value={cat.id}>{cat.name}</option>
+
+            {categoryIds.length > 1 && (
+              <option value="multiple" disabled>
+                Multiple Categories
+              </option>
+            )}
+
+            {(categories || []).map((cat) => (
+              <option key={cat.id} value={String(cat.id)}>
+                {cat.name}
+              </option>
             ))}
           </select>
           <select
@@ -93,7 +171,7 @@ export default function DestinationsPage() {
       {/* Pagination Controls */}
       {totalPages > 1 && (
         <div className="flex justify-center items-center space-x-2 mt-8">
-          <button 
+          <button
             disabled={currentPage === 1}
             onClick={() => setCurrentPage(prev => prev - 1)}
             className="px-4 py-2 border border-gray-300 rounded-lg disabled:opacity-50 hover:bg-gray-50"
@@ -109,7 +187,7 @@ export default function DestinationsPage() {
               {i + 1}
             </button>
           ))}
-          <button 
+          <button
             disabled={currentPage === totalPages}
             onClick={() => setCurrentPage(prev => prev + 1)}
             className="px-4 py-2 border border-gray-300 rounded-lg disabled:opacity-50 hover:bg-gray-50"
