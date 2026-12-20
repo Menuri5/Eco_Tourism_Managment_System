@@ -12,7 +12,7 @@ export default function CategoryCard({ category }) {
 
   return (
     // Whole card is clickable — wrapped in a Link, not just a <div>
-    // Clicking it navigates to the destinations page, filtered by this category's slug
+    // Clicking it navigates to the destinations page, filtered by this category's ID
     // e.g. /destinations?category=1
     <Link 
       to={`/destinations?category=${category.id}`}
