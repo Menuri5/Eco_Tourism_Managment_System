@@ -6,14 +6,15 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext'; // custom hook — gives access to logged-in user info + login/logout functions
 import { HiBars3, HiXMark, HiBell } from 'react-icons/hi2'; // hamburger menu icon, close (X) icon, bell (notification) icon
 import logo from '../assets/logo.svg';
+import { useNotifications } from '../context/NotificationContext';
 
 export default function Header() {
   // Pulls current user data + auth status + logout function from a global Context
   // (so ANY component in the app can know "is someone logged in?" without passing props manually)
   const { user, isAuthenticated, logout } = useAuth();
-  
+
   const navigate = useNavigate(); // lets us redirect the user programmatically (e.g. after logout)
-  
+
   // Three separate open/closed toggles — mobile menu, profile dropdown, notifications dropdown
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
@@ -21,12 +22,13 @@ export default function Header() {
 
   // ⚠️ Hardcoded fake notification data — NOT coming from backend/API yet
   // This needs to be replaced with a real API call later
-  const mockNotifications = [
-    { id: 1, title: 'Booking Confirmed', message: 'Your stay at Sigiriya Eco Resort has been confirmed.', time: '2h ago' },
-    { id: 2, title: 'New Message', message: 'Guide Kamal sent you a new message regarding your tour.', time: '5h ago' },
-    { id: 3, title: 'Campaign Update', message: 'Goal reached for Sinharaja Perimeter Restoration!', time: '1d ago' },
-  ];
-  const notificationCount = mockNotifications.length; // used to show/hide the red "unread" dot
+  // Shared notification data and read actions.
+  const {
+    notifications,
+    unreadCount: notificationCount,
+    markAsRead,
+    markAllRead,
+  } = useNotifications();
 
   // Logout handler: clears auth state, then redirects to homepage
   const handleLogout = () => {
@@ -44,20 +46,26 @@ export default function Header() {
     { name: 'About', path: '/about' },
   ];
 
-const touristLinks = [
-  { name: 'My Favourites', path: '/favourites' },
-  { name: 'My Reviews', path: '/reviews' },
-  { name: 'Recommendations', path: '/recommendations' },
-  { name: 'Search Destinations', path: '/search' },
-  { name: 'Chat History', path: '/chat-history' },
-];
+  const touristLinks = [
+    { name: 'My Favourites', path: '/favourites' },
+    { name: 'My Reviews', path: '/reviews' },
+    { name: 'Recommendations', path: '/recommendations' },
+    { name: 'Search Destinations', path: '/search' },
+    { name: 'Chat History', path: '/chat-history' },
+    {
+      name: notificationCount > 0
+        ? `Notifications (${notificationCount})`
+        : 'Notifications',
+      path: '/notifications'
+    },
+  ];
 
 
   return (
     // sticky top-0 = header stays fixed at the top of the page even when scrolling
     <header className="sticky top-0 z-50 bg-white shadow-sm">
       <nav className="mx-auto flex max-w-7xl items-center justify-between p-6 lg:px-8" aria-label="Global">
-        
+
         {/* ---- Logo (always visible, left side) ---- */}
         <div className="flex lg:flex-1">
           <Link to="/" className="-m-1.5 p-1.5 flex items-center gap-2">
@@ -65,7 +73,7 @@ const touristLinks = [
             <img className="h-8 w-auto" src={logo} alt="EcoLanka" />
           </Link>
         </div>
-        
+
         {/* ---- Hamburger button — ONLY visible on small screens (lg:hidden = hidden on large screens) ---- */}
         <div className="flex lg:hidden">
           <button
@@ -77,7 +85,7 @@ const touristLinks = [
             <HiBars3 className="h-6 w-6" aria-hidden="true" />
           </button>
         </div>
-        
+
         {/* ---- Desktop nav links — ONLY visible on large screens (hidden by default, lg:flex shows it) ---- */}
         <div className="hidden lg:flex lg:gap-x-12">
           {navLinks.map((item) => (
@@ -86,17 +94,17 @@ const touristLinks = [
             </Link>
           ))}
         </div>
-        
+
         {/* ---- Right side: login state stuff — also desktop only ---- */}
         <div className="hidden lg:flex lg:flex-1 lg:justify-end items-center gap-4">
-          
+
           {isAuthenticated ? (
             // ====== LOGGED IN VIEW ======
             <>
               {/* --- Notification bell + dropdown --- */}
               <div className="relative">
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   className="text-gray-500 hover:text-gray-700 relative p-1"
                   onClick={() => {
                     setNotificationsOpen(!notificationsOpen); // toggle notifications open/closed
@@ -111,27 +119,64 @@ const touristLinks = [
                     <span className="absolute top-0 right-0 block h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white" />
                   )}
                 </button>
-                
+
                 {/* Dropdown panel — only rendered when notificationsOpen is true */}
                 {notificationsOpen && (
                   <div className="absolute right-0 z-10 mt-2 w-80 origin-top-right rounded-md bg-white py-2 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
                     <div className="px-4 py-3 border-b border-gray-100 flex justify-between items-center bg-gray-50 rounded-t-md">
                       <h3 className="text-sm font-bold text-gray-900">Notifications</h3>
-                      <button className="text-xs text-eco-ocean hover:underline font-medium">Mark all as read</button>
-                      {/* ⚠️ note: this button has no onClick yet — not wired to any function */}
+                      <button
+                        type="button"
+                        onClick={markAllRead}
+                        disabled={notificationCount === 0}
+                        className="text-xs text-eco-ocean hover:underline font-medium disabled:opacity-50"
+                      >
+                        Mark all as read
+                      </button>
                     </div>
                     <div className="max-h-80 overflow-y-auto"> {/* scrollable if many notifications */}
-                      {mockNotifications.map(notification => (
-                        <div key={notification.id} className="px-4 py-3 hover:bg-gray-50 border-b border-gray-100 last:border-0 cursor-pointer transition-colors">
-                          <p className="text-sm font-semibold text-gray-800">{notification.title}</p>
-                          <p className="text-sm text-gray-600 line-clamp-2 mt-0.5">{notification.message}</p>
-                          <p className="text-xs text-gray-400 mt-1">{notification.time}</p>
-                        </div>
+                      {notifications.slice(0, 3).map((notification) => (
+                        <Link
+                          key={notification.id}
+                          to={notification.link || '/notifications'}
+                          onClick={() => {
+                            markAsRead(notification.id);
+                            setNotificationsOpen(false);
+                          }}
+                          className={`block px-4 py-3 border-b border-gray-100 last:border-0 transition-colors ${notification.read
+                            ? 'bg-white hover:bg-gray-50'
+                            : 'bg-cyan-50 hover:bg-cyan-100'
+                            }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-sm font-semibold text-gray-800">
+                              {notification.title}
+                            </p>
+
+                            {!notification.read && (
+                              <span className="h-2 w-2 flex-shrink-0 rounded-full bg-eco-ocean" />
+                            )}
+                          </div>
+
+                          <p className="text-sm text-gray-600 line-clamp-2 mt-0.5">
+                            {notification.message}
+                          </p>
+
+                          <p className="text-xs text-gray-400 mt-1">
+                            {new Date(notification.date).toLocaleDateString('en-GB')}
+                          </p>
+                        </Link>
                       ))}
+
+                      {notifications.length === 0 && (
+                        <p className="px-4 py-6 text-center text-sm text-gray-500">
+                          No notifications.
+                        </p>
+                      )}
                     </div>
-                    <Link 
-                      to="/notifications" 
-                      className="block text-center px-4 py-3 text-sm font-medium text-eco-ocean hover:bg-gray-50 border-t border-gray-100" 
+                    <Link
+                      to="/notifications"
+                      className="block text-center px-4 py-3 text-sm font-medium text-eco-ocean hover:bg-gray-50 border-t border-gray-100"
                       onClick={() => setNotificationsOpen(false)} // close dropdown when navigating away
                     >
                       View all notifications
@@ -139,7 +184,7 @@ const touristLinks = [
                   </div>
                 )}
               </div>
-              
+
               {/* --- Profile avatar + dropdown --- */}
               <div className="relative">
                 <button
@@ -159,14 +204,14 @@ const touristLinks = [
                     alt=""
                   />
                 </button>
-                
+
                 {profileDropdownOpen && (
                   <div className="absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
                     <Link to="/profile" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Your Profile</Link>
-                    
+
                     {/* Dashboard link changes destination based on role -> admin goes to admin dashboard, normal user goes to their own dashboard */}
                     <Link to={user?.role === 'admin' ? '/admin/dashboard' : '/dashboard'} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Dashboard</Link>
-                    
+
                     {user?.role === 'tourist' &&
                       touristLinks.map((item) => (
                         <Link
@@ -180,7 +225,7 @@ const touristLinks = [
                       ))
                     }
 
-                    
+
                     <button onClick={handleLogout} className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Sign out</button>
                   </div>
                 )}
@@ -202,17 +247,17 @@ const touristLinks = [
           )}
         </div>
       </nav>
-      
+
       {/* ---- MOBILE MENU — full-screen slide-in panel, only rendered when mobileMenuOpen is true ---- */}
       {mobileMenuOpen && (
         <div className="lg:hidden" role="dialog" aria-modal="true">
-          
+
           {/* Dark semi-transparent backdrop behind the menu — clicking it closes the menu */}
           <div className="fixed inset-0 z-50 bg-gray-900/80" onClick={() => setMobileMenuOpen(false)}></div>
-          
+
           {/* The actual menu panel, slides in from the right */}
           <div className="fixed inset-y-0 right-0 z-50 w-full overflow-y-auto bg-white px-6 py-6 sm:max-w-sm sm:ring-1 sm:ring-gray-900/10">
-            
+
             {/* Top row: logo + close button */}
             <div className="flex items-center justify-between">
               <Link to="/" className="-m-1.5 p-1.5 flex items-center gap-2">
@@ -229,10 +274,10 @@ const touristLinks = [
                 <HiXMark className="h-6 w-6" aria-hidden="true" />
               </button>
             </div>
-            
+
             <div className="mt-6 flow-root">
               <div className="-my-6 divide-y divide-gray-500/10"> {/* divide-y = horizontal line between the 2 sections below */}
-                
+
                 {/* Section 1: main nav links */}
                 <div className="space-y-2 py-6">
                   {navLinks.map((item) => (
@@ -246,7 +291,7 @@ const touristLinks = [
                     </Link>
                   ))}
                 </div>
-                
+
                 {/* Section 2: auth links — same logged-in/logged-out logic as desktop, just laid out differently for mobile */}
                 <div className="py-6">
                   {isAuthenticated ? (

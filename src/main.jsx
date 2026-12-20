@@ -7,6 +7,7 @@ import { ChatProvider } from './context/ChatContext';
 import { StaysProvider } from './context/StaysContext';
 import { GlobalDataProvider } from './context/GlobalDataContext';
 import './index.css';
+import { NotificationProvider } from './context/NotificationContext';
 
 /**
  * Application entry point.
@@ -24,7 +25,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <ChatProvider>
           <StaysProvider>
             <GlobalDataProvider>
-              <App />
+              <NotificationProvider>
+                <App />
+              </NotificationProvider>
             </GlobalDataProvider>
           </StaysProvider>
         </ChatProvider>
