@@ -18,8 +18,26 @@ import CampaignCard from '../../components/CampaignCard';
 import SearchBar from '../../components/SearchBar';
 // Icons used in the "Why Travel With EcoLanka" section
 import { HiOutlineGlobeAlt, HiOutlineUserGroup, HiOutlineHeart } from 'react-icons/hi2';
+// Local photos (always available, no external image host needed) used in the hero
+import cultural from '../../assets/cultural.jpg';
+import coastal from '../../assets/coastal.jpg';
+import wildlife from '../../assets/wildlife.jpg';
 // Custom hooks that give access to shared destinations, categories and campaigns data from GlobalDataContext
 import { useDestinations, useCategories, useCampaigns } from '../../context/GlobalDataContext';
+
+// Soft wave used to blend one section into the next (echoes the water in the logo)
+function Wave({ fill, flip = false, className = '' }) {
+  return (
+    <svg
+      viewBox="0 0 1440 80"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      className={`block w-full h-[40px] md:h-[72px] ${flip ? 'rotate-180' : ''} ${className}`}
+    >
+      <path d="M0 40 C240 90 480 0 720 40 C960 80 1200 10 1440 40 V80 H0 Z" fill={fill} />
+    </svg>
+  );
+}
 
 // HomePage component - the main landing page of the website
 export default function HomePage() {
@@ -35,120 +53,122 @@ export default function HomePage() {
   // Only reviews rated 4 stars or higher, limited to the first 3
   const topReviews = reviews.filter(r => r.rating >= 4).slice(0, 3);
 
-  // Render the page. The outer div stacks all sections vertically on a light gray background
   return (
-    <div className="flex flex-col min-h-screen bg-gray-50">
-      {/* Hero Section */}
-      {/* 600px tall banner with the content centered */}
-      <section className="relative h-[600px] flex items-center justify-center">
-        {/* Background layer: sits behind the content (z-0) and fills the whole section */}
-        <div className="absolute inset-0 z-0">
-          {/* Placeholder background image from picsum.photos */}
-          <img 
-            src="https://picsum.photos/seed/srilanka-hero/1920/800" 
-            alt="Sri Lanka landscape" 
-            className="w-full h-full object-cover"
-          />
-          {/* Dark gradient overlay (dark at the bottom, clear at the top) so the white text is easy to read */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent"></div>
-        </div>
-        
-        {/* Hero content: placed above the background (z-10) */}
-        <div className="relative z-10 text-center px-4 max-w-4xl mx-auto mt-16">
-          {/* Main heading - the line break only appears on medium screens and up */}
-          <h1 className="text-4xl md:text-6xl font-bold text-white mb-6 leading-tight">
-            Discover Sri Lanka <br className="hidden md:block"/> Sustainably
-          </h1>
-          {/* Short description under the heading */}
-          <p className="text-xl text-gray-200 mb-10 max-w-2xl mx-auto">
-            Experience the pristine beauty of our island while protecting its environment and empowering local communities.
-          </p>
-          
-          {/* Frosted glass box (semi-transparent white with blur) holding the search bar */}
-          <div className="bg-white/10 backdrop-blur-md p-4 rounded-xl mb-8 max-w-3xl mx-auto border border-white/20">
-             <SearchBar />
+    <div className="flex flex-col min-h-screen bg-[#FFFDF7]">
+      {/* ------------------------------------------------------------------ */}
+      {/* Hero: headline + search on the left, leaf-shaped photos on the right */}
+      {/* (the leaf shape and the coral sun both come from the EcoLanka logo)  */}
+      {/* ------------------------------------------------------------------ */}
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#FFF3DF] via-[#FFFAF0] to-[#EAF4DE]">
+        {/* the sun */}
+        <div className="pointer-events-none absolute -top-20 right-[4%] h-[260px] w-[260px] md:h-[420px] md:w-[420px] rounded-full bg-[#F6A27C]/80" aria-hidden="true"></div>
+
+        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-6 pt-12 pb-20 lg:grid-cols-[0.95fr_1.1fr] lg:px-8 lg:pt-16 lg:pb-28">
+          <div>
+            <h1 className="text-5xl font-extrabold leading-[1.02] tracking-tight text-eco-forest md:text-7xl">
+              See Sri Lanka.<br />Leave it better.
+            </h1>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-gray-700">
+              Leopards at dawn, turtles on the beach, rainforest trails and ancient cities, with local guides and stays that put money back into conservation.
+            </p>
+
+            <div className="mt-8 max-w-xl rounded-2xl bg-white p-3 shadow-[0_10px_40px_rgba(28,61,31,0.12)] ring-1 ring-[#E4EFD5]">
+              <SearchBar />
+            </div>
+
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link to="/destinations" className="rounded-full bg-eco-ocean px-8 py-3.5 text-center text-lg font-bold text-white shadow-lg shadow-eco-ocean/25 hover:bg-eco-forest">
+                Explore destinations
+              </Link>
+              <Link to="/campaigns" className="rounded-full bg-white px-8 py-3.5 text-center text-lg font-bold text-eco-forest ring-2 ring-eco-forest/15 hover:ring-eco-forest/40">
+                Join a campaign
+              </Link>
+            </div>
           </div>
-          
-          {/* Call-to-action buttons: stacked on mobile, side by side on small screens and up */}
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            {/* Primary button - goes to the destinations page */}
-            <Link to="/destinations" className="bg-eco-ocean hover:bg-cyan-800 text-white rounded-lg px-8 py-3.5 font-medium transition-colors text-lg shadow-lg">
-              Explore Destinations
-            </Link>
-            {/* Secondary transparent button - goes to the campaigns page */}
-            <Link to="/campaigns" className="bg-white/20 hover:bg-white/30 backdrop-blur-sm border border-white/50 text-white rounded-lg px-8 py-3.5 font-medium transition-colors text-lg">
-              Join a Campaign
-            </Link>
+
+          {/* leaf-shaped photos */}
+          <div className="relative mx-auto h-[400px] w-full max-w-[580px] md:h-[600px]">
+            <div className="leaf absolute right-0 top-0 h-[88%] w-[90%] overflow-hidden shadow-[0_20px_60px_rgba(28,61,31,0.25)]">
+              <img src={cultural} alt="Sigiriya rock fortress rising above the forest" className="h-full w-full object-cover" />
+            </div>
+            <div className="leaf-alt absolute bottom-0 left-0 h-[42%] w-[40%] overflow-hidden border-[6px] border-[#FFFAF0] shadow-[0_16px_40px_rgba(28,61,31,0.22)]">
+              <img src={coastal} alt="Palm-fringed beach on the south coast" className="h-full w-full object-cover" />
+            </div>
+            <div className="leaf absolute bottom-[2%] right-[1%] h-[26%] w-[27%] overflow-hidden border-[5px] border-[#FFFAF0] shadow-[0_12px_30px_rgba(28,61,31,0.2)]">
+              <img src={wildlife} alt="Safari jeep and a wild elephant" className="h-full w-full object-cover" />
+            </div>
+            <span className="absolute left-[6%] top-[10%] rounded-full bg-white px-4 py-2 text-sm font-bold text-eco-forest shadow-lg">
+              Sigiriya, Matale
+            </span>
           </div>
         </div>
+        <Wave fill="#FFFDF7" className="absolute bottom-[-1px] left-0" />
       </section>
 
-      {/* Featured Destinations */}
-      <section className="py-20 px-4 max-w-7xl mx-auto w-full">
-        {/* Section header: title on the left, "View All" link on the right */}
-        <div className="flex justify-between items-end mb-10">
-          <div>
-            <h2 className="text-3xl font-bold text-gray-800 mb-2">Featured Eco-Destinations</h2>
-            <p className="text-gray-600">Discover our carefully curated sustainable spots.</p>
+      {/* Category shortcuts: each one opens the destinations list already filtered */}
+      {categories.length > 0 && (
+        <section className="mx-auto w-full max-w-7xl px-6 pt-2 lg:px-8">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="mr-1 text-sm font-semibold text-gray-600">Browse by interest</span>
+            {categories.slice(0, 6).map(category => (
+              <Link
+                key={category.id}
+                to={`/destinations?category=${category.slug || category.id}`}
+                className="inline-flex items-center gap-2 rounded-full bg-[#EAF4DE] px-4 py-2 text-sm font-bold text-eco-forest hover:bg-eco-ocean hover:text-white"
+              >
+                <span aria-hidden="true">{category.icon}</span>
+                {category.name}
+              </Link>
+            ))}
           </div>
-          {/* "View All" link for larger screens (hidden on mobile) */}
-          <Link to="/destinations" className="text-eco-ocean font-medium hover:underline hidden sm:block">
-            View All Destinations &rarr;
+        </section>
+      )}
+
+      {/* Featured Destinations */}
+      <section className="mx-auto w-full max-w-7xl px-6 py-16 lg:px-8">
+        <div className="mb-10 flex items-end justify-between gap-4">
+          <div>
+            <h2 className="text-3xl font-extrabold text-eco-forest md:text-4xl">Featured eco-destinations</h2>
+            <p className="mt-2 text-gray-600">Hand-picked places where visiting helps protect the landscape.</p>
+          </div>
+          <Link to="/destinations" className="hidden whitespace-nowrap rounded-full bg-[#EAF4DE] px-5 py-2.5 font-bold text-eco-forest hover:bg-eco-ocean hover:text-white sm:block">
+            View all destinations
           </Link>
         </div>
-        
-        {/* Destination cards grid: 1 column on mobile, 2 on medium, 4 on large screens */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {/* Create one DestinationCard for each featured destination */}
+
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
           {featuredDestinations.map(destination => (
             <DestinationCard key={destination.id} destination={destination} />
           ))}
         </div>
-        {/* "View All" link for mobile only (shown under the cards, hidden on larger screens) */}
         <div className="mt-6 text-center sm:hidden">
-          <Link to="/destinations" className="text-eco-ocean font-medium hover:underline">
-            View All Destinations &rarr;
-          </Link>
+          <Link to="/destinations" className="font-bold text-eco-ocean hover:underline">View all destinations</Link>
         </div>
       </section>
 
-{/* Interactive Tourist Map */}
-<section className="py-20 px-4 bg-white w-full">
-  <div className="max-w-7xl mx-auto">
-
-    <div className="text-center mb-10">
-      <h2 className="text-3xl font-bold text-gray-800 mb-4">
-        Explore Sri Lanka on the Map
-      </h2>
-
-      <p className="text-gray-600 max-w-2xl mx-auto">
-        Discover beautiful eco-tourism destinations
-        across Sri Lanka. Click on the red markers
-        to explore each destination.
-      </p>
-    </div>
-
-    <div className="rounded-xl overflow-hidden shadow-lg border border-gray-200">
-      <TouristMap />
-    </div>
-
-  </div>
-</section>
-
+      {/* Interactive Tourist Map */}
+      <section className="w-full bg-[#EAF4DE]">
+        <Wave fill="#FFFDF7" flip className="-mt-px" />
+        <div className="mx-auto max-w-7xl px-6 pb-16 pt-6 lg:px-8">
+          <div className="mb-8 max-w-2xl">
+            <h2 className="text-3xl font-extrabold text-eco-forest md:text-4xl">Find your place on the map</h2>
+            <p className="mt-2 text-gray-700">Every marker is an eco-destination. Tap one to see what's there and how to get involved.</p>
+          </div>
+          <div className="overflow-hidden rounded-3xl shadow-[0_16px_50px_rgba(28,61,31,0.15)] ring-4 ring-white">
+            <TouristMap />
+          </div>
+        </div>
+        <Wave fill="#FFFDF7" className="-mb-px" />
+      </section>
 
       {/* Explore by Category */}
-      <section className="py-20 bg-white px-4 w-full">
-        {/* Centered container with a maximum width */}
-        <div className="max-w-7xl mx-auto">
-          {/* Section heading and description */}
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-800 mb-4">Explore by Category</h2>
-            <p className="text-gray-600 max-w-2xl mx-auto">Find the perfect sustainable experience that matches your interests.</p>
+      <section className="w-full px-6 py-16 lg:px-8">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-10 max-w-2xl">
+            <h2 className="text-3xl font-extrabold text-eco-forest md:text-4xl">Explore by category</h2>
+            <p className="mt-2 text-gray-600">Whatever you love, there is a way to enjoy it without harming it.</p>
           </div>
-          
-          {/* Category cards grid: 1 column on mobile, 2 on small, 3 on large screens */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-            {/* Show only the first 6 categories, one CategoryCard each */}
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {categories.slice(0, 6).map(category => (
               <CategoryCard key={category.id} category={category} />
             ))}
@@ -157,119 +177,96 @@ export default function HomePage() {
       </section>
 
       {/* Why EcoLanka */}
-      <section className="py-20 px-4 max-w-7xl mx-auto w-full">
-        {/* Section heading and description */}
-        <div className="text-center mb-16">
-          <h2 className="text-3xl font-bold text-gray-800 mb-4">Why Travel With EcoLanka</h2>
-          <p className="text-gray-600 max-w-2xl mx-auto">We are committed to making your journey meaningful and responsible.</p>
-        </div>
-        
-        {/* Three feature columns: stacked on mobile, side by side on medium screens and up */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-12 text-center">
-          {/* Feature 1: Sustainable Travel (globe icon) */}
-          <div className="flex flex-col items-center">
-            <div className="h-20 w-20 bg-cyan-50 rounded-full flex items-center justify-center mb-6 text-eco-ocean">
-              <HiOutlineGlobeAlt className="h-10 w-10" />
+      <section className="mx-auto w-full max-w-7xl px-6 pb-20 lg:px-8">
+        <h2 className="mb-12 max-w-2xl text-3xl font-extrabold text-eco-forest md:text-4xl">Travel that gives something back</h2>
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-3">
+          <div>
+            <div className="leaf mb-5 flex h-20 w-20 items-center justify-center bg-[#CFE8DC] text-eco-forest">
+              <HiOutlineGlobeAlt className="h-9 w-9" />
             </div>
-            <h3 className="text-xl font-bold text-gray-800 mb-3">Sustainable Travel</h3>
-            <p className="text-gray-600">Every destination is vetted for strict environmental standards to minimize your carbon footprint.</p>
+            <h3 className="mb-2 text-xl font-bold text-eco-forest">Low-impact by default</h3>
+            <p className="leading-relaxed text-gray-600">Every destination is checked against environmental standards so your trip leaves a small footprint.</p>
           </div>
-          {/* Feature 2: Local Guides (group icon) */}
-          <div className="flex flex-col items-center">
-            <div className="h-20 w-20 bg-green-50 rounded-full flex items-center justify-center mb-6 text-eco-forest">
-              <HiOutlineUserGroup className="h-10 w-10" />
+          <div>
+            <div className="leaf-alt mb-5 flex h-20 w-20 items-center justify-center bg-[#E4EFD5] text-eco-forest">
+              <HiOutlineUserGroup className="h-9 w-9" />
             </div>
-            <h3 className="text-xl font-bold text-gray-800 mb-3">Local Guides</h3>
-            <p className="text-gray-600">Connect with knowledgeable local experts who share their culture and ensure community benefit.</p>
+            <h3 className="mb-2 text-xl font-bold text-eco-forest">Guided by locals</h3>
+            <p className="leading-relaxed text-gray-600">Book guides who live here, know the trails, and keep the income in their own communities.</p>
           </div>
-          {/* Feature 3: Conservation Impact (heart icon) */}
-          <div className="flex flex-col items-center">
-            <div className="h-20 w-20 bg-amber-50 rounded-full flex items-center justify-center mb-6 text-eco-sunset">
-              <HiOutlineHeart className="h-10 w-10" />
+          <div>
+            <div className="leaf mb-5 flex h-20 w-20 items-center justify-center bg-[#FDE0CE] text-[#C2562B]">
+              <HiOutlineHeart className="h-9 w-9" />
             </div>
-            <h3 className="text-xl font-bold text-gray-800 mb-3">Conservation Impact</h3>
-            <p className="text-gray-600">A portion of your booking directly funds local wildlife and habitat conservation projects.</p>
+            <h3 className="mb-2 text-xl font-bold text-eco-forest">Funds real conservation</h3>
+            <p className="leading-relaxed text-gray-600">Part of every booking supports wildlife and habitat projects you can follow in Campaigns.</p>
           </div>
         </div>
       </section>
 
       {/* Active Campaigns */}
-      {/* Section with a very light forest-green background (5% opacity) */}
-      <section className="py-20 bg-eco-forest/5 px-4 w-full">
-        <div className="max-w-7xl mx-auto">
-          {/* Section header: title on the left, "View All" link on the right */}
-          <div className="flex justify-between items-end mb-10">
+      <section className="w-full bg-[#EAF4DE]">
+        <Wave fill="#FFFDF7" flip className="-mt-px" />
+        <div className="mx-auto max-w-7xl px-6 pb-16 pt-4 lg:px-8">
+          <div className="mb-10 flex items-end justify-between gap-4">
             <div>
-              <h2 className="text-3xl font-bold text-gray-800 mb-2">Active Conservation Campaigns</h2>
-              <p className="text-gray-600">Support ongoing efforts to protect Sri Lanka's natural heritage.</p>
+              <h2 className="text-3xl font-extrabold text-eco-forest md:text-4xl">Campaigns you can back today</h2>
+              <p className="mt-2 text-gray-700">Community-led projects protecting Sri Lanka's wildlife, reefs and forests.</p>
             </div>
-            {/* "View All" link (hidden on mobile) */}
-            <Link to="/campaigns" className="text-eco-forest font-medium hover:underline hidden sm:block">
-              View All Campaigns &rarr;
+            <Link to="/campaigns" className="hidden whitespace-nowrap rounded-full bg-white px-5 py-2.5 font-bold text-eco-forest hover:bg-eco-ocean hover:text-white sm:block">
+              View all campaigns
             </Link>
           </div>
-          
-          {/* Campaign cards grid: 1 column on mobile, 3 on medium screens and up */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {/* Create one CampaignCard for each active campaign */}
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
             {activeCampaigns.map(campaign => (
               <CampaignCard key={campaign.id} campaign={campaign} />
             ))}
           </div>
         </div>
+        <Wave fill="#FFFDF7" className="-mb-px" />
       </section>
 
       {/* Testimonials */}
-      <section className="py-20 px-4 max-w-7xl mx-auto w-full">
-        {/* Section heading */}
-        <div className="text-center mb-16">
-          <h2 className="text-3xl font-bold text-gray-800 mb-4">What Our Travelers Say</h2>
-        </div>
-        
-        {/* Review cards grid: 1 column on mobile, 3 on medium screens and up */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {/* Create one review card for each top review */}
+      <section className="mx-auto w-full max-w-7xl px-6 py-16 lg:px-8">
+        <h2 className="mb-10 max-w-2xl text-3xl font-extrabold text-eco-forest md:text-4xl">What travellers say</h2>
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {topReviews.map(review => (
-            <div key={review.id} className="bg-white p-6 rounded-xl shadow-md border border-gray-100">
-              {/* Reviewer info: round profile picture, name and visited destination */}
-              <div className="flex items-center gap-4 mb-4">
-                <img src={review.avatar} alt={review.userName} className="w-12 h-12 rounded-full" />
-                <div>
-                  <h4 className="font-bold text-gray-800">{review.userName}</h4>
-                  <p className="text-sm text-gray-500 text-xs">Visited {review.destinationName}</p>
-                </div>
-              </div>
-              {/* Star rating row */}
-              <div className="flex text-yellow-400 mb-3">
-                {/* Draw 5 stars. Stars with index below the rating are filled yellow, the rest are gray */}
+            <figure key={review.id} className="rounded-3xl bg-white p-7 shadow-[0_8px_30px_rgba(28,61,31,0.08)] ring-1 ring-[#EFE6D2]">
+              <div className="mb-4 flex text-[#F2A93B]" aria-label={`${review.rating} out of 5 stars`}>
                 {[...Array(5)].map((_, i) => (
-                  <svg key={i} className={`w-5 h-5 ${i < review.rating ? 'fill-current' : 'text-gray-300'}`} viewBox="0 0 20 20">
+                  <svg key={i} className={`h-5 w-5 ${i < review.rating ? 'fill-current' : 'text-gray-300'}`} viewBox="0 0 20 20">
                     <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                   </svg>
                 ))}
               </div>
-              {/* Review title and review text (shown in italics inside quotes) */}
-              <h5 className="font-semibold text-gray-800 mb-2">{review.title}</h5>
-              <p className="text-gray-600 italic">"{review.text}"</p>
-            </div>
+              <blockquote>
+                <h3 className="mb-2 text-lg font-bold text-eco-forest">{review.title}</h3>
+                <p className="leading-relaxed text-gray-700">{review.text}</p>
+              </blockquote>
+              <figcaption className="mt-5 flex items-center gap-3">
+                <img src={review.avatar} alt="" className="h-11 w-11 rounded-full" />
+                <div>
+                  <div className="font-bold text-eco-forest">{review.userName}</div>
+                  <div className="text-sm text-gray-500">Visited {review.destinationName}</div>
+                </div>
+              </figcaption>
+            </figure>
           ))}
         </div>
       </section>
 
-      {/* CTA Banner */}
-      {/* Call-to-action banner at the bottom of the page asking visitors to sign up */}
-      <section className="bg-eco-ocean py-16 px-4">
-        <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-3xl font-bold text-white mb-6">Ready to explore Sri Lanka sustainably?</h2>
-          <p className="text-cyan-100 mb-8 text-lg">Join our community of responsible travelers and make a positive impact.</p>
-          {/* Button-style link that goes to the register page */}
-          <Link to="/register" className="inline-block bg-white text-eco-ocean font-bold rounded-lg px-8 py-4 hover:bg-gray-100 transition-colors shadow-lg">
-            Create Your Account Today
+      {/* CTA banner: bright, with the sun peeking in from the corner */}
+      <section className="relative mx-4 mb-12 overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#CFE8DC] via-[#E4EFD5] to-[#FFE9D2] px-6 py-16 md:mx-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#F6A27C]/80" aria-hidden="true"></div>
+        <div className="relative mx-auto max-w-3xl text-center">
+          <h2 className="text-3xl font-extrabold text-eco-forest md:text-5xl">Ready to see the island differently?</h2>
+          <p className="mx-auto mt-4 max-w-xl text-lg text-gray-700">Create a free account to save destinations, book guides and follow the campaigns you support.</p>
+          <Link to="/register" className="mt-8 inline-block rounded-full bg-eco-ocean px-9 py-4 text-lg font-bold text-white shadow-lg shadow-eco-ocean/30 hover:bg-eco-forest">
+            Create your account
           </Link>
         </div>
       </section>
       <Chatbot />
     </div>
-  
   );
 }

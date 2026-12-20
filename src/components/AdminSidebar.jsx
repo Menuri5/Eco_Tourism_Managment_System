@@ -15,7 +15,7 @@ import {
   HiArrowDownTray,
   HiBuildingStorefront
 } from 'react-icons/hi2'; // icons used next to each menu item
-import logo from '../assets/logo.svg'; // the EcoLanka logo image
+import logo from '../assets/logo-mark.png'; // the EcoLanka logo image
 
 // This component receives a "role" prop — either 'admin' or 'manager'
 // Default value is 'admin' if nothing is passed
@@ -46,15 +46,14 @@ export default function AdminSidebar({ role = 'admin' }) {
 
   return (
     // Outer container: fixed width (w-64), full screen height, dark background
-    <div className="flex flex-col w-64 h-screen bg-gray-900 text-white shadow-xl flex-shrink-0">
+    <div className="flex flex-col w-64 h-screen bg-[#14260F] text-white shadow-xl flex-shrink-0">
       
       {/* Top section: logo + title */}
-      <div className="flex items-center h-20 px-6 border-b border-gray-800">
+      <div className="flex items-center h-20 px-6 border-b border-white/10">
         <img 
           src={logo} 
           alt="EcoLanka" 
-          className="h-8 w-8 mr-3" 
-          style={{ filter: 'brightness(0) invert(1)' }} // makes the logo white, since background is dark
+          className="h-10 w-auto mr-3 rounded-lg bg-white p-1" // white badge keeps the full-colour logo readable on the dark sidebar
         />
         {/* Title changes based on role */}
         <span className="text-xl font-bold tracking-wider">
