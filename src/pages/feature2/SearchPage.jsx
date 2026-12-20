@@ -9,17 +9,38 @@ import { HiOutlineMagnifyingGlass, HiStar } from 'react-icons/hi2';
 export default function SearchPage() {
   const [searchParams] = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
-  
+
   const { destinations } = useDestinations(); // from the database
   const [query, setQuery] = useState(initialQuery);
+  const [maxPrice, setMaxPrice] = useState(500);
+  const [minRating, setMinRating] = useState(0);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return destinations;
-    return destinations.filter(d =>
-      [d.name, d.description, d.location, d.category].some(t => String(t || '').toLowerCase().includes(q))
-    );
-  }, [query, destinations]);
+
+    return (destinations || []).filter((d) => {
+      const matchesSearch =
+        !q ||
+        [d.name, d.description, d.location, d.category].some(
+          (t) => String(t || '').toLowerCase().includes(q)
+        );
+
+      const price = Number(d.price);
+
+      const matchesPrice =
+        maxPrice === 500 ||
+        (d.price != null &&
+          Number.isFinite(price) &&
+          price >= 0 &&
+          price <= maxPrice);
+
+      const matchesRating =
+        minRating === 0 ||
+        Number(d.rating) >= minRating;
+
+      return matchesSearch && matchesPrice && matchesRating;
+    });
+  }, [query, destinations, maxPrice, minRating]);
 
   return (
     <div className="p-6 max-w-7xl mx-auto flex flex-col md:flex-row gap-8">
@@ -31,21 +52,54 @@ export default function SearchPage() {
             {/* Price Range Slider Filter */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Price Range</label>
-              <input type="range" className="w-full accent-eco-ocean" />
+              <p className="text-sm font-semibold text-eco-ocean mb-2">
+                Max Price: {maxPrice === 500 ? '$500+' : `$${maxPrice}`}
+              </p>
+
+              <input
+                type="range"
+                aria-label="Maximum price"
+                min={0}
+                max={500}
+                step={1}
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(Number(e.target.value))}
+                className="w-full accent-eco-ocean"
+              />
               <div className="flex justify-between text-xs text-gray-500 mt-1">
                 <span>$0</span>
                 <span>$500+</span>
               </div>
             </div>
 
-            {/* Minimum Star Rating Checkboxes Filter */}
+            {/* Minimum Star Rating Filter */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Rating</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Rating
+              </label>
+
               <div className="space-y-2">
-                {[4, 3, 2].map(star => (
-                  <label key={star} className="flex items-center space-x-2">
-                    <input type="checkbox" className="rounded text-eco-ocean focus:ring-eco-ocean" />
-                    <span className="text-sm text-gray-600 flex items-center">{star}+ <HiStar className="text-amber-400 ml-1" /></span>
+                {[0, 4, 3, 2].map((star) => (
+                  <label
+                    key={star}
+                    className="flex items-center space-x-2"
+                  >
+                    <input
+                      type="radio"
+                      name="minRating"
+                      value={star}
+                      checked={minRating === star}
+                      onChange={() => setMinRating(star)}
+                      className="text-eco-ocean focus:ring-eco-ocean"
+                    />
+
+                    <span className="text-sm text-gray-600 flex items-center">
+                      {star === 0 ? 'Any' : `${star}+`}
+
+                      {star > 0 && (
+                        <HiStar className="text-amber-400 ml-1" />
+                      )}
+                    </span>
                   </label>
                 ))}
               </div>
@@ -67,7 +121,7 @@ export default function SearchPage() {
           {/* Search Icon Decorator */}
           <HiOutlineMagnifyingGlass className="absolute left-4 top-3.5 text-gray-400" size={24} />
         </div>
-        
+
         {/* Results Counter and Status Message */}
         <p className="text-gray-600 font-medium">
           Showing {results.length} results {query ? `for "${query}"` : ''}
