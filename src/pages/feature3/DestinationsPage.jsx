@@ -2,7 +2,7 @@
  * DestinationsPage - Displays a grid of eco-destinations with search and filtering.
  */
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useDestinations, useCategories } from '../../context/GlobalDataContext';
 import { HiOutlineMagnifyingGlass, HiStar } from 'react-icons/hi2';
 import DestinationCard from '../../components/DestinationCard';
@@ -14,13 +14,27 @@ export default function DestinationsPage() {
   
   // 2. Component state for search query, category filtering, sorting, and pagination
   const [searchQuery, setSearchQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('all');
+  // The category lives in the URL (?category=wildlife or ?category=1) so links from the
+  // Categories page / category cards open already filtered, and the page can be shared.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const categoryParam = searchParams.get('category') || 'all';
+  const selectedCategory = categories.find(
+    (c) => String(c.id) === categoryParam || c.slug === categoryParam
+  );
+  const categoryFilter = selectedCategory ? String(selectedCategory.id) : 'all';
+  const setCategoryFilter = (value) => {
+    const next = new URLSearchParams(searchParams);
+    if (value === 'all') next.delete('category');
+    else next.set('category', value);
+    setSearchParams(next, { replace: true });
+    setCurrentPage(1);
+  };
   const [sortBy, setSortBy] = useState('rating');
   const [currentPage, setCurrentPage] = useState(1);
 
   // 3. Filter destinations based on category and search query, then sort them accordingly
   const filteredDestinations = destinations
-    .filter(dest => (categoryFilter === 'all' || dest.categoryId === categoryFilter))
+    .filter(dest => (categoryFilter === 'all' || String(dest.categoryId) === categoryFilter))
     .filter(dest => dest.name.toLowerCase().includes(searchQuery.toLowerCase()))
     .sort((a, b) => {
       if (sortBy === 'rating') return b.rating - a.rating;
@@ -36,7 +50,12 @@ export default function DestinationsPage() {
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
-      <h1 className="text-3xl font-bold text-gray-800">Explore Eco-Destinations</h1>
+      <h1 className="text-3xl font-bold text-gray-800">
+        {selectedCategory ? `${selectedCategory.icon || ''} ${selectedCategory.name}` : 'Explore Eco-Destinations'}
+      </h1>
+      <p className="text-sm text-gray-500 -mt-4">
+        {filteredDestinations.length} destination{filteredDestinations.length === 1 ? '' : 's'} found
+      </p>
 
       {/* Control panel: Search input and filter/sort dropdowns */}
       <div className="bg-white p-4 rounded-xl shadow-md flex flex-col md:flex-row gap-4 items-center justify-between">
@@ -47,7 +66,7 @@ export default function DestinationsPage() {
             aria-label="Search destinations"
             placeholder="Search destinations..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-eco-ocean"
           />
           <HiOutlineMagnifyingGlass className="absolute left-3 top-2.5 text-gray-400" size={20} />
