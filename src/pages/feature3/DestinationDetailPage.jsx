@@ -6,6 +6,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useDestinations, useGuides } from '../../context/GlobalDataContext';
 import { useAuth } from '../../context/AuthContext';
 import { apiRequest } from '../../api/api';
+import LiveWeatherAlert from '../../components/LiveWeatherAlert';
 import { HiOutlineMapPin, HiStar, HiOutlineCheckCircle, HiOutlineShieldCheck, HiOutlineGlobeAlt, HiCheckCircle, HiOutlinePhone, HiOutlineEnvelope, HiOutlineUser, HiHeart, HiOutlineHeart } from 'react-icons/hi2';
 
 // API review row -> shape used by this page
@@ -443,6 +444,13 @@ export default function DestinationDetailPage() {
               </div>
             )}
           </div>
+
+          {/* Live Weather widget */}
+          <LiveWeatherAlert
+            key={dest.id}
+            destinationId={dest.id}
+            fallbackLocation={dest.name}
+          />
 
           {/* Available local guides widget */}
           <div className="bg-white p-6 rounded-xl shadow-md">
