@@ -13,9 +13,9 @@ export default function CategoryCard({ category }) {
   return (
     // Whole card is clickable — wrapped in a Link, not just a <div>
     // Clicking it navigates to the destinations page, filtered by this category's slug
-    // e.g. /destinations?category=wildlife
+    // e.g. /destinations?category=1
     <Link 
-      to={`/destinations?category=${category.slug}`}
+      to={`/destinations?category=${category.id}`}
       className="group block rounded-xl overflow-hidden relative aspect-[4/3] shadow-md hover:shadow-xl transition-all"
       // aspect-[4/3] forces a fixed width:height ratio for the card
       // "group" lets child elements react to hover on this parent (used below)
