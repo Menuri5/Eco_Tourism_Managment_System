@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext'; // custom hook — gives access to logged-in user info + login/logout functions
 import { HiBars3, HiXMark, HiBell } from 'react-icons/hi2'; // hamburger menu icon, close (X) icon, bell (notification) icon
-import logo from '../assets/logo.svg';
+import logo from '../assets/logo-mark.png';
 
 export default function Header() {
   // Pulls current user data + auth status + logout function from a global Context
@@ -53,7 +53,11 @@ export default function Header() {
         <div className="flex lg:flex-1">
           <Link to="/" className="-m-1.5 p-1.5 flex items-center gap-2">
             <span className="sr-only">EcoLanka</span> {/* hidden text for screen readers */}
-            <img className="h-8 w-auto" src={logo} alt="EcoLanka" />
+            <img className="h-11 w-auto" src={logo} alt="EcoLanka" />
+            <span className="text-xl font-bold text-[#1c3d1f] leading-none" aria-hidden="true">
+              Eco Lanka
+              <span className="block text-[10px] font-medium tracking-[0.18em] text-[#6f8f3a] uppercase mt-1">Serendib Eco Tourism</span>
+            </span>
           </Link>
         </div>
         
@@ -194,8 +198,8 @@ export default function Header() {
             <div className="flex items-center justify-between">
               <Link to="/" className="-m-1.5 p-1.5 flex items-center gap-2">
                 <span className="sr-only">EcoLanka</span>
-                <img className="h-8 w-auto" src={logo} alt="EcoLanka" />
-                <span className="text-xl font-bold text-eco-ocean">EcoLanka</span>
+                <img className="h-9 w-auto" src={logo} alt="EcoLanka" />
+                <span className="text-xl font-bold text-[#1c3d1f]">Eco Lanka</span>
               </Link>
               <button
                 type="button"
