@@ -2,8 +2,8 @@
  * TouristLayout component for the EcoLanka project.
  * Provides the layout for authenticated tourists, including a sidebar.
  */
-import React, { useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Outlet, useLocation, useSearchParams } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import ChatbotWidget from '../components/ChatbotWidget';
@@ -13,9 +13,54 @@ import { HiBars3 } from 'react-icons/hi2';
 export default function TouristLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
-  const [categoryIds, setCategoryIds] = useState([]);
+  const [, setSearchParams] = useSearchParams();
+
   const [maxPrice, setMaxPrice] = useState(500);
   const [minRating, setMinRating] = useState(0);
+
+  const isDestinationsPage =
+    location.pathname === '/destinations';
+
+  // Read selected categories directly from the URL.
+  const categoryIds = useMemo(() => {
+    if (!isDestinationsPage) return [];
+
+    return [...new Set(
+      new URLSearchParams(location.search)
+        .getAll('category')
+        .filter(Boolean)
+    )];
+  }, [isDestinationsPage, location.search]);
+
+  // Keep the URL synchronized with category selections.
+  const setCategoryIds = (update) => {
+    setSearchParams((previousParams) => {
+      const nextParams = new URLSearchParams(previousParams);
+
+      const previousIds = [...new Set(
+        previousParams.getAll('category').filter(Boolean)
+      )];
+
+      const nextIds =
+        typeof update === 'function'
+          ? update(previousIds)
+          : update;
+
+      nextParams.delete('category');
+
+      nextIds.forEach((id) => {
+        nextParams.append('category', String(id));
+      });
+
+      return nextParams;
+    }, { replace: true });
+  };
+
+  // Reset price and rating when entering or leaving destinations.
+  useEffect(() => {
+    setMaxPrice(500);
+    setMinRating(0);
+  }, [isDestinationsPage]);
 
   const destinationFilters = {
     categoryIds,
@@ -25,9 +70,6 @@ export default function TouristLayout() {
     minRating,
     setMinRating,
   };
-
-  const isDestinationsPage =
-    location.pathname === '/destinations';
 
   const showSidebar = location.pathname === '/destinations' || location.pathname === '/stays';
 

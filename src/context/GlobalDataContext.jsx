@@ -149,6 +149,32 @@ const toDbCampaign = (x) => {
   return out;
 };
 
+// Fetch every page of destinations from the API.
+async function fetchAllDestinations() {
+  const limit = 50;
+
+  const firstPage = await apiRequest(
+    `/destinations?limit=${limit}&page=1`,
+    { auth: false }
+  );
+
+  const allDestinations = [...firstPage.data];
+
+  for (let page = 2; page <= firstPage.totalPages; page++) {
+    const response = await apiRequest(
+      `/destinations?limit=${limit}&page=${page}`,
+      { auth: false }
+    );
+
+    allDestinations.push(...response.data);
+  }
+
+  return {
+    ...firstPage,
+    data: allDestinations,
+  };
+}
+
 export function GlobalDataProvider({ children }) {
   // ─── State (starts with built-in demo data, replaced by API data) ───
   const [destinations, setDestinations] = useState(mockDestinations);
@@ -169,7 +195,7 @@ export function GlobalDataProvider({ children }) {
     try {
       const [c, d, g, ca] = await Promise.all([
         apiRequest('/categories', { auth: false }),
-        apiRequest('/destinations?limit=50', { auth: false }),
+        fetchAllDestinations(),
         apiRequest('/guides?limit=50', { auth: false }),
         apiRequest('/campaigns?limit=50', { auth: false }),
       ]);
@@ -205,18 +231,18 @@ export function GlobalDataProvider({ children }) {
         const saved = mapDestination({ ...res.data, categories: categories.find((c) => c.id === res.data.category_id) });
         setDestinations((prev) => prev.map((d) => (d.id === tempId ? { ...item, ...saved, image: item.image || saved.image } : d)));
       })
-      .catch(() => {});
+      .catch(() => { });
     return item;
   }, [categories, save]);
 
   const updateDestination = useCallback((id, updates) => {
     setDestinations((prev) => prev.map((d) => (d.id === id ? { ...d, ...updates } : d)));
-    if (id > 0) save(apiRequest(`/destinations/${id}`, { method: 'PUT', body: toDbDestination(updates, categories) })).catch(() => {});
+    if (id > 0) save(apiRequest(`/destinations/${id}`, { method: 'PUT', body: toDbDestination(updates, categories) })).catch(() => { });
   }, [categories, save]);
 
   const deleteDestination = useCallback((id) => {
     setDestinations((prev) => prev.filter((d) => d.id !== id));
-    if (id > 0) save(apiRequest(`/destinations/${id}`, { method: 'DELETE' })).catch(() => {});
+    if (id > 0) save(apiRequest(`/destinations/${id}`, { method: 'DELETE' })).catch(() => { });
   }, [save]);
 
   const getDestination = useCallback((id) => destinations.find((d) => d.id === Number(id)), [destinations]);
@@ -244,18 +270,18 @@ export function GlobalDataProvider({ children }) {
     setGuides((prev) => [...prev, item]);
     save(apiRequest('/guides', { method: 'POST', body: toDbGuide(newItem) }))
       .then((res) => setGuides((prev) => prev.map((g) => (g.id === tempId ? { ...item, ...mapGuide(res.data), avatar: item.avatar || mapGuide(res.data).avatar } : g))))
-      .catch(() => {});
+      .catch(() => { });
     return item;
   }, [save]);
 
   const updateGuide = useCallback((id, updates) => {
     setGuides((prev) => prev.map((g) => (g.id === id ? { ...g, ...updates } : g)));
-    if (id > 0) save(apiRequest(`/guides/${id}`, { method: 'PUT', body: toDbGuide(updates) })).catch(() => {});
+    if (id > 0) save(apiRequest(`/guides/${id}`, { method: 'PUT', body: toDbGuide(updates) })).catch(() => { });
   }, [save]);
 
   const deleteGuide = useCallback((id) => {
     setGuides((prev) => prev.filter((g) => g.id !== id));
-    if (id > 0) save(apiRequest(`/guides/${id}`, { method: 'DELETE' })).catch(() => {});
+    if (id > 0) save(apiRequest(`/guides/${id}`, { method: 'DELETE' })).catch(() => { });
   }, [save]);
 
   // ─── Campaigns CRUD ───
@@ -265,18 +291,18 @@ export function GlobalDataProvider({ children }) {
     setCampaigns((prev) => [...prev, item]);
     save(apiRequest('/campaigns', { method: 'POST', body: toDbCampaign(newItem) }))
       .then((res) => setCampaigns((prev) => prev.map((c) => (c.id === tempId ? { ...item, ...mapCampaign(res.data), image: item.image || mapCampaign(res.data).image } : c))))
-      .catch(() => {});
+      .catch(() => { });
     return item;
   }, [save]);
 
   const updateCampaign = useCallback((id, updates) => {
     setCampaigns((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
-    if (id > 0) save(apiRequest(`/campaigns/${id}`, { method: 'PUT', body: toDbCampaign(updates) })).catch(() => {});
+    if (id > 0) save(apiRequest(`/campaigns/${id}`, { method: 'PUT', body: toDbCampaign(updates) })).catch(() => { });
   }, [save]);
 
   const deleteCampaign = useCallback((id) => {
     setCampaigns((prev) => prev.filter((c) => c.id !== id));
-    if (id > 0) save(apiRequest(`/campaigns/${id}`, { method: 'DELETE' })).catch(() => {});
+    if (id > 0) save(apiRequest(`/campaigns/${id}`, { method: 'DELETE' })).catch(() => { });
   }, [save]);
 
   const getCampaign = useCallback((id) => campaigns.find((c) => c.id === Number(id) || c.slug === id), [campaigns]);
