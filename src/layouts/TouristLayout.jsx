@@ -18,6 +18,15 @@ export default function TouristLayout() {
   const [maxPrice, setMaxPrice] = useState(500);
   const [minRating, setMinRating] = useState(0);
 
+  // Separate filter states for Stays & Dining.
+  const [stayTypes, setStayTypes] = useState([]);
+  const [stayPriceRange, setStayPriceRange] = useState('any');
+  const [stayMinRating, setStayMinRating] = useState(0);
+  const [staySearchQuery, setStaySearchQuery] = useState('');
+  const [stayActiveFilter, setStayActiveFilter] = useState('all');
+
+  const isStaysPage = location.pathname === '/stays';
+
   const isDestinationsPage =
     location.pathname === '/destinations';
 
@@ -70,6 +79,36 @@ export default function TouristLayout() {
     minRating,
     setMinRating,
   };
+  const clearStaysFilters = () => {
+    setStayTypes([]);
+    setStayPriceRange('any');
+    setStayMinRating(0);
+    setStaySearchQuery('');
+    setStayActiveFilter('all');
+  };
+
+  const staysFilters = {
+    stayTypes,
+    setStayTypes,
+    stayPriceRange,
+    setStayPriceRange,
+    stayMinRating,
+    setStayMinRating,
+    staySearchQuery,
+    setStaySearchQuery,
+    stayActiveFilter,
+    setStayActiveFilter,
+    clearStaysFilters,
+  };
+
+  // Reset stays filters when entering or leaving the page.
+  useEffect(() => {
+    setStayTypes([]);
+    setStayPriceRange('any');
+    setStayMinRating(0);
+    setStaySearchQuery('');
+    setStayActiveFilter('all');
+  }, [isStaysPage]);
 
   const showSidebar = location.pathname === '/destinations' || location.pathname === '/stays';
 
@@ -92,6 +131,9 @@ export default function TouristLayout() {
               destinationFilters={
                 isDestinationsPage ? destinationFilters : null
               }
+              staysFilters={
+                isStaysPage ? staysFilters : null
+              }
             />
           </div>
         )}
@@ -106,7 +148,11 @@ export default function TouristLayout() {
               <HiBars3 className="h-6 w-6" />
             </button>
           )}
-          <Outlet context={destinationFilters} />
+          <Outlet
+            context={
+              isStaysPage ? staysFilters : destinationFilters
+            }
+          />
         </main>
       </div>
       <Footer />

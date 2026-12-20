@@ -4,7 +4,9 @@
  * Users can search for places and filter them by category.
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useMemo } from 'react';
+import { useOutletContext } from 'react-router-dom';
+import { HiOutlineMagnifyingGlass } from 'react-icons/hi2';
 
 // Import the Stays Context.
 // This gives us access to the stays data from the application.
@@ -15,8 +17,8 @@ import { useStays } from '../../context/StaysContext';
 import StayCard from '../../components/StayCard';
 
 // Import the SearchBar component.
-// This component is used to search for stays, restaurants, or locations.
-import SearchBar from '../../components/SearchBar';
+
+
 
 
 // Main StaysPage component
@@ -28,46 +30,66 @@ export default function StaysPage() {
 
   // Store the currently selected category filter.
   // "all" means no category filter is selected.
-  const [activeFilter, setActiveFilter] = useState('all');
+  // Shared search and filter states from TouristLayout.
+  const {
+    stayTypes,
+    stayPriceRange,
+    stayMinRating,
+    staySearchQuery: searchQuery,
+    setStaySearchQuery: setSearchQuery,
+    stayActiveFilter: activeFilter,
+    setStayActiveFilter: setActiveFilter,
+  } = useOutletContext();
 
-  // Store the text entered in the search box.
-  const [searchQuery, setSearchQuery] = useState('');
-
-
-  // Filter the places according to category and search text.
-  // useMemo helps to calculate the filtered list only when
-  // activeFilter or searchQuery changes.
+  // Apply all search and filter conditions together.
   const filteredPlaces = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
 
-    // Go through every place in the stays array.
     return stays.filter((place) => {
-
-      // Check whether the place belongs to the selected category.
-      // If "all" is selected, every category is accepted.
       const matchesCategory =
         activeFilter === 'all' ||
         place.category === activeFilter;
 
-
-      // Check whether the place matches the search text.
-      // The search checks:
-      // 1. Place name
-      // 2. Location
-      // 3. Type
       const matchesSearch =
-        !searchQuery ||
-        place.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        place.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        place.type.toLowerCase().includes(searchQuery.toLowerCase());
+        !query ||
+        [
+          place.name,
+          place.location,
+          place.type,
+          place.shortDescription,
+          place.description,
+        ].some((value) =>
+          String(value || '').toLowerCase().includes(query)
+        );
 
+      const matchesType =
+        stayTypes.length === 0 ||
+        stayTypes.includes(place.type);
 
-      // A place will be displayed only if it matches
-      // both the category and search conditions.
-      return matchesCategory && matchesSearch;
+      const matchesPrice =
+        stayPriceRange === 'any' ||
+        place.priceRange === stayPriceRange;
+
+      const matchesRating =
+        stayMinRating === 0 ||
+        Number(place.rating) >= stayMinRating;
+
+      return (
+        matchesCategory &&
+        matchesSearch &&
+        matchesType &&
+        matchesPrice &&
+        matchesRating
+      );
     });
-
-  // Recalculate the filtered places when these values change.
-  }, [activeFilter, searchQuery]);
+  }, [
+    stays,
+    activeFilter,
+    searchQuery,
+    stayTypes,
+    stayPriceRange,
+    stayMinRating,
+  ]);
 
 
   // Create the filter buttons used at the top of the page.
@@ -119,16 +141,21 @@ export default function StaysPage() {
           Allows users to search for a place by name, location, or type. */}
       <div className="mb-6">
 
-        <SearchBar
-          // Current search value
-          value={searchQuery}
+        <div className="relative w-full max-w-lg">
+          <input
+            type="search"
+            aria-label="Search stays and dining"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search stays, restaurants, or locations..."
+            className="w-full pl-11 pr-4 py-3 border border-gray-300 rounded-full bg-white text-sm focus:outline-none focus:ring-2 focus:ring-eco-ocean"
+          />
 
-          // Update searchQuery when the user types something.
-          onChange={(e) => setSearchQuery(e.target.value)}
-
-          // Text displayed inside the search box.
-          placeholder="Search stays, restaurants, or locations..."
-        />
+          <HiOutlineMagnifyingGlass
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+            size={20}
+          />
+        </div>
 
       </div>
 
@@ -149,20 +176,18 @@ export default function StaysPage() {
 
             // Change the button style depending on whether
             // it is currently selected or not.
-            className={`px-5 py-2.5 rounded-full text-sm font-medium transition-colors ${
-              activeFilter === tab.key
-                ? 'bg-eco-ocean text-white shadow-md'
-                : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
-            }`}
+            className={`px-5 py-2.5 rounded-full text-sm font-medium transition-colors ${activeFilter === tab.key
+              ? 'bg-eco-ocean text-white shadow-md'
+              : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
+              }`}
           >
 
             {/* Display the filter name. */}
             {tab.label}
 
             {/* Display the number of places in this category. */}
-            <span className={`ml-2 px-2 py-0.5 rounded-full text-xs ${
-              activeFilter === tab.key ? 'bg-white/20' : 'bg-gray-100'
-            }`}>
+            <span className={`ml-2 px-2 py-0.5 rounded-full text-xs ${activeFilter === tab.key ? 'bg-white/20' : 'bg-gray-100'
+              }`}>
               {tab.count}
             </span>
 
@@ -171,6 +196,9 @@ export default function StaysPage() {
 
       </div>
 
+      <p className="text-sm text-gray-600 mb-4">
+        Showing {filteredPlaces.length} of {stays.length} places
+      </p>
 
       {/* Results Grid
           If places are found, display them in a responsive grid.
