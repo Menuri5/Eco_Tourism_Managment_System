@@ -1,6 +1,7 @@
 /**
  * CategoriesPage - Browse destinations by categories.
  */
+import PageHeader from '../../components/PageHeader';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useCategories } from '../../context/GlobalDataContext';
@@ -11,20 +12,17 @@ export default function CategoriesPage() {
   // Retrieve the categories list from global state
   const { categories } = useCategories();
   return (
+    <>
+    <PageHeader title="Explore by category" subtitle="From dense rainforest to quiet beaches and ancient cities, find the kind of trip you want and see every place that fits." />
     <div className="p-6 max-w-7xl mx-auto space-y-6">
-      {/* Header Section: Main title and brief introduction */}
-      <div className="text-center max-w-2xl mx-auto mb-10">
-        <h1 className="text-3xl font-bold text-gray-800 mb-4">Explore by Category</h1>
-        <p className="text-gray-600">Discover eco-friendly travel experiences tailored to your interests. From dense jungles to pristine beaches, find your perfect getaway.</p>
-      </div>
       {/* Categories Grid: Responsive grid layout*/}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {categories.map(category => (
-          <Link key={category.id} to={`/destinations?category=${category.id}`} className="group relative rounded-xl overflow-hidden shadow-md block h-64">
+          <Link key={category.id} to={`/destinations?category=${category.slug || category.id}`} className="group relative block h-64 overflow-hidden rounded-[2rem_0.75rem_2rem_0.75rem] shadow-[0_8px_30px_rgba(28,61,31,0.12)] transition hover:-translate-y-1">
             {/* Category Background Image with smooth zoom effect on hover */}
             <img src={category.image} alt={category.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
             {/* Dark Gradient Overlay for text contrast and readability */}
-            <div className="absolute inset-0 bg-black/40 group-hover:bg-black/50 transition-colors"></div>
+            <div className="absolute inset-0 bg-gradient-to-t from-[#14260F]/85 via-[#1C3D1F]/20 to-transparent"></div>
             {/* Card Content: Category details placed at the bottom */}
             <div className="absolute inset-0 p-6 flex flex-col justify-end">
               <h2 className="text-2xl font-bold text-white mb-2">{category.name}</h2>
@@ -41,5 +39,6 @@ export default function CategoriesPage() {
         ))}
       </div>
     </div>
+    </>
   );
 }

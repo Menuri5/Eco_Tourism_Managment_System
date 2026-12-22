@@ -17,10 +17,10 @@ export default function CampaignCard({ campaign }) {
 
   return (
     // Outer card: white box, rounded corners, shadow that grows on hover
-    <div className="rounded-xl shadow-md hover:shadow-lg transition-shadow bg-white overflow-hidden flex flex-col h-full">
+    <div className="flex h-full flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-[0_8px_30px_rgba(28,61,31,0.08)] ring-1 ring-[#EFE6D2] transition hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(28,61,31,0.16)]">
       
       {/* ---- Image section ---- */}
-      <div className="relative h-48 w-full">
+      <div className="relative h-48 w-full bg-[#EAF4DE]">
         <img 
           src={campaign.image || "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?q=80&w=600&auto=format&fit=crop"} 
           // if campaign has no image, fallback to a default Unsplash photo
@@ -37,7 +37,7 @@ export default function CampaignCard({ campaign }) {
         
         {/* Category badge, top-left (e.g. "Wildlife", "Beach Cleaning") */}
         <div className="absolute top-4 left-4">
-          <span className="bg-eco-forest/90 backdrop-blur-sm text-white text-xs font-semibold px-2.5 py-1 rounded shadow-sm">
+          <span className="rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-eco-forest shadow">
             {campaign.category || 'Conservation'} {/* fallback text if no category */}
           </span>
         </div>
@@ -48,7 +48,7 @@ export default function CampaignCard({ campaign }) {
         <p className="text-xs text-gray-500 mb-1">Organized by {campaign.organizer}</p>
         
         {/* Title, max 2 lines (line-clamp-2), full title shown on hover via "title" attribute */}
-        <h3 className="text-lg font-bold text-gray-800 line-clamp-2 mb-3" title={campaign.title}>
+        <h3 className="mb-3 line-clamp-2 text-lg font-extrabold text-eco-forest" title={campaign.title}>
           {campaign.title}
         </h3>
         
@@ -63,8 +63,8 @@ export default function CampaignCard({ campaign }) {
           </div>
           
           {/* Progress bar: gray background track + colored fill based on % */}
-          <div className="w-full bg-gray-200 rounded-full h-2 mb-4">
-            <div className="bg-eco-forest h-2 rounded-full" style={{ width: `${progress}%` }}></div>
+          <div className="mb-4 h-2.5 w-full rounded-full bg-[#EAF4DE]">
+            <div className="h-2.5 rounded-full bg-gradient-to-r from-[#7A9C3E] to-[#F6A27C]" style={{ width: `${progress}%` }}></div>
           </div>
           
           {/* Donor count + days left (only show "days left" if campaign is still active) */}
@@ -86,9 +86,9 @@ export default function CampaignCard({ campaign }) {
               - if completed -> gray "View Details" button, looks disabled-ish (cursor-default) */}
           <Link 
             to={`/campaigns/${campaign.id}`}
-            className={`block w-full text-center rounded-lg px-6 py-2.5 font-medium transition-colors ${
+            className={`block w-full rounded-full px-6 py-3 text-center font-bold transition-colors ${
               campaign.isActive 
-                ? 'bg-eco-ocean hover:bg-cyan-800 text-white' 
+                ? 'bg-eco-ocean text-white hover:bg-eco-forest' 
                 : 'bg-gray-100 text-gray-500 cursor-default'
             }`}
           >

@@ -3,6 +3,7 @@
  * Allows new users to create an account and specify travel preferences.
  */
 // React and the useState hook (used to store the form values and selected preferences)
+import logoFull from '../../assets/logo-full.png';
 import React, { useState } from 'react';
 // Link for page links without reloading, useNavigate to redirect the user from code
 import { Link, useNavigate } from 'react-router-dom';
@@ -87,13 +88,11 @@ export default function RegisterPage() {
 
   // Render the page. The outer div is a full-height light gray background with the content centered vertically
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-b from-[#FFF3DF] via-[#FFFAF0] to-[#EAF4DE] flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       {/* Header section: logo, title and link to the login page */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         {/* Text logo - "Eco" inside an ocean-colored box followed by "Lanka" */}
-        <div className="flex justify-center text-eco-ocean font-bold text-3xl items-center gap-2">
-            <span className="bg-eco-ocean text-white p-2 rounded-lg">Eco</span>Lanka
-        </div>
+        <Link to="/" className="flex justify-center"><img src={logoFull} alt="Eco Lanka" className="h-28 w-auto" /></Link>
         {/* Page title */}
         <h1 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
           Create your account
@@ -110,7 +109,7 @@ export default function RegisterPage() {
       {/* Form card container (slightly wider than the login card: max-w-lg) */}
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-lg">
         {/* White card that holds the registration form */}
-        <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10 border border-gray-100">
+        <div className="bg-white py-8 px-4 shadow-[0_16px_50px_rgba(28,61,31,0.12)] rounded-3xl sm:px-10 ring-1 ring-[#EFE6D2]">
           {/* Registration form - calls handleSubmit when submitted */}
           <form className="space-y-6" onSubmit={handleSubmit}>
             {/* Full Name field */}
