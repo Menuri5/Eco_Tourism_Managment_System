@@ -1,4 +1,4 @@
-/**
+﻿/**
  * StaysPage — Main listing page for Stays & Dining.
  * This page displays all available stays and dining places.
  * Users can search for places and filter them by category.
@@ -67,7 +67,7 @@ export default function StaysPage() {
     });
 
   // Recalculate the filtered places when these values change.
-  }, [activeFilter, searchQuery]);
+  }, [stays, activeFilter, searchQuery]);
 
 
   // Create the filter buttons used at the top of the page.
