@@ -6,6 +6,7 @@ const { apiLimiter } = require('./middleware/rateLimiter');
 const authRoutes = require('./routes/authRoutes');
 const profileRoutes = require('./routes/profileRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const dashboardRoutes = require('./routes/dashboardRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
 const destinationRoutes = require('./routes/destinationRoutes');
 const reviewAdminRoutes = require('./routes/reviewAdminRoutes');
@@ -44,6 +45,7 @@ app.get('/api/test-db', async (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/admin/users', adminRoutes);
+app.use('/api/admin/dashboard', dashboardRoutes);
 app.use('/api/admin/reviews', reviewAdminRoutes);
 
 app.use('/api/reviews', reviewRoutes);

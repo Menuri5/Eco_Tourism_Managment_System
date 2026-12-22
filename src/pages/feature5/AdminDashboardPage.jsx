@@ -1,341 +1,353 @@
 
-/** 
- * AdminDashboardPage.jsx 
- * Admin dashboard with stats, charts and recent activity 
- */
-
-// Import React
-import React from 'react';
-
-// Link is used to navigate to other admin pages
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 
-// Import chart components from Recharts
-import { 
-  LineChart, 
-  Line, 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  Legend, 
-  ResponsiveContainer 
+import {
+  LineChart,
+  Line,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
 } from 'recharts';
 
-// Import the StatCard component used to display dashboard statistics
 import StatCard from '../../components/StatCard';
+import { apiRequest } from '../../api/api';
 
-// Import analytics data used for the charts
-import analytics from '../../data/analytics';
-
-// Import icons used in the statistic cards
-import { 
-  HiOutlineUsers, 
-  HiOutlineMap, 
-  HiOutlineTicket, 
-  HiOutlineCurrencyDollar 
+import {
+  HiOutlineUsers,
+  HiOutlineMap,
+  HiOutlineMegaphone,
+  HiOutlineChatBubbleLeftRight,
 } from 'react-icons/hi2';
 
-
-// Main Admin Dashboard component
 const AdminDashboardPage = () => {
+  const [dashboard, setDashboard] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
-  // Get the required data from the analytics data file
-  const { dashboardStats, visitorTrends, categoryPopularity } = analytics; 
+  // Load live dashboard data from the backend.
+  useEffect(() => {
+    let cancelled = false;
 
-  // Return the dashboard UI
-  return ( 
+    const loadDashboard = async () => {
+      setLoading(true);
+      setError('');
 
-    // Main dashboard container
-    <div className="p-6 bg-gray-50 min-h-screen"> 
+      try {
+        const data = await apiRequest('/admin/dashboard');
 
-      {/* Dashboard page title */}
-      <h1 className="text-2xl font-bold text-gray-800 mb-6">
-        Admin Dashboard
-      </h1> 
+        if (!cancelled) {
+          setDashboard(data);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setDashboard(null);
+          setError(
+            err.message || 'Failed to load dashboard data'
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
 
+    loadDashboard();
 
-      {/* Stat Cards
-          These cards show important dashboard numbers */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8"> 
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
 
-        {/* Shows the total number of users */}
-        <StatCard 
-          title="Total Users" 
-          value="14,520" 
-          icon={<HiOutlineUsers className="w-6 h-6 text-eco-ocean" />} 
-        /> 
+  const stats = dashboard?.stats;
+  const registrationTrends =
+    dashboard?.registrationTrends || [];
 
-        {/* Shows the number of active destinations */}
-        <StatCard 
-          title="Active Destinations" 
-          value="48" 
-          icon={<HiOutlineMap className="w-6 h-6 text-eco-ocean" />} 
-        /> 
+  const destinationsByCategory =
+    dashboard?.destinationsByCategory || [];
 
-        {/* Shows the total number of bookings */}
-        <StatCard 
-          title="Total Bookings" 
-          value="4,520" 
-          icon={<HiOutlineTicket className="w-6 h-6 text-eco-ocean" />} 
-        /> 
+  const recentActivity =
+    dashboard?.recentActivity || [];
 
-        {/* Shows the total revenue */}
-        <StatCard 
-          title="Revenue" 
-          value="$283,500" 
-          icon={<HiOutlineCurrencyDollar className="w-6 h-6 text-eco-ocean" />} 
-        /> 
+  const formatCount = (value) =>
+    value == null
+      ? '—'
+      : Number(value).toLocaleString();
 
-      </div> 
+  const activityColors = {
+    user: 'bg-eco-ocean',
+    destination: 'bg-eco-forest',
+    review: 'bg-eco-sunset',
+  };
 
+  return (
+    <div className="p-6 bg-gray-50 min-h-screen">
 
-      {/* Charts Row
-          This section contains two charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8"> 
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <h1 className="text-2xl font-bold text-gray-800">
+          Admin Dashboard
+        </h1>
 
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => setReloadKey(prev => prev + 1)}
+          className="px-4 py-2 rounded-lg bg-eco-ocean text-white hover:bg-cyan-800 disabled:opacity-50"
+        >
+          {loading ? 'Loading...' : 'Refresh Data'}
+        </button>
+      </div>
 
-        {/* Visitor Trends Chart */}
-        <div className="bg-white p-6 rounded-xl shadow-md"> 
+      {/* Loading state */}
+      {loading && (
+        <div className="bg-white rounded-xl shadow-md p-8 mb-6 text-center text-gray-600">
+          Loading dashboard data...
+        </div>
+      )}
 
-          {/* Chart title */}
-          <h2 className="text-lg font-semibold mb-4 text-gray-800">
-            Visitor Trends
-          </h2> 
+      {/* Error state */}
+      {!loading && error && (
+        <div
+          role="alert"
+          className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6 text-red-700"
+        >
+          {error}
+        </div>
+      )}
 
-          {/* Set the height of the chart */}
-          <div className="h-72"> 
+      {/* Live Dashboard */}
+      {!loading && !error && dashboard && (
+        <>
 
-            {/* ResponsiveContainer makes the chart responsive */}
-            <ResponsiveContainer width="100%" height="100%"> 
+          {/* Statistic Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
 
-              {/* Line chart displays visitor changes over time */}
-              <LineChart data={visitorTrends}> 
+            <StatCard
+              title="Total Users"
+              value={formatCount(stats?.totalUsers)}
+              icon={
+                <HiOutlineUsers className="w-6 h-6 text-eco-ocean" />
+              }
+            />
 
-                {/* Adds grid lines to the chart */}
-                <CartesianGrid strokeDasharray="3 3" /> 
+            <StatCard
+              title="Total Destinations"
+              value={formatCount(stats?.totalDestinations)}
+              icon={
+                <HiOutlineMap className="w-6 h-6 text-eco-ocean" />
+              }
+            />
 
-                {/* Shows months on the X axis */}
-                <XAxis dataKey="month" /> 
+            <StatCard
+              title="Active Campaigns"
+              value={formatCount(stats?.activeCampaigns)}
+              icon={
+                <HiOutlineMegaphone className="w-6 h-6 text-eco-ocean" />
+              }
+            />
 
-                {/* Shows visitor numbers on the Y axis */}
-                <YAxis /> 
+            <StatCard
+              title="Pending Reviews"
+              value={formatCount(stats?.pendingReviews)}
+              icon={
+                <HiOutlineChatBubbleLeftRight className="w-6 h-6 text-eco-ocean" />
+              }
+            />
 
-                {/* Shows data when the user moves over the chart */}
-                <Tooltip /> 
+          </div>
 
-                {/* Shows the chart information */}
-                <Legend /> 
+          {/* Live Charts */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
 
-                {/* Line used to display visitor data */}
-                <Line 
-                  type="monotone" 
-                  dataKey="visitors" 
-                  stroke="#0E7490" 
-                  activeDot={{ r: 8 }} 
-                /> 
+            {/* Monthly User Registrations */}
+            <div className="bg-white p-6 rounded-xl shadow-md min-w-0">
+              <h2 className="text-lg font-semibold mb-4 text-gray-800">
+                Monthly User Registrations
+              </h2>
 
-              </LineChart> 
+              <div className="h-72">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={registrationTrends}>
 
-            </ResponsiveContainer> 
+                    <CartesianGrid strokeDasharray="3 3" />
 
-          </div> 
+                    <XAxis
+                      dataKey="month"
+                      tick={{ fontSize: 11 }}
+                    />
 
-        </div> 
+                    <YAxis
+                      allowDecimals={false}
+                    />
 
+                    <Tooltip />
+                    <Legend />
 
-        {/* Category Popularity Chart */}
-        <div className="bg-white p-6 rounded-xl shadow-md"> 
+                    <Line
+                      type="monotone"
+                      dataKey="users"
+                      name="Registered Users"
+                      stroke="#0E7490"
+                      strokeWidth={2}
+                      activeDot={{ r: 6 }}
+                    />
 
-          {/* Chart title */}
-          <h2 className="text-lg font-semibold mb-4 text-gray-800">
-            Category Popularity
-          </h2> 
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
 
-          {/* Set the height of the chart */}
-          <div className="h-72"> 
+            {/* Destinations by Category */}
+            <div className="bg-white p-6 rounded-xl shadow-md min-w-0">
+              <h2 className="text-lg font-semibold mb-4 text-gray-800">
+                Destinations by Category
+              </h2>
 
-            {/* ResponsiveContainer makes the chart responsive */}
-            <ResponsiveContainer width="100%" height="100%"> 
+              <div className="h-80">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={destinationsByCategory}
+                    layout="vertical"
+                    margin={{
+                      top: 5,
+                      right: 20,
+                      left: 15,
+                      bottom: 5,
+                    }}
+                  >
 
-              {/* Bar chart displays category popularity */}
-              <BarChart data={categoryPopularity}> 
+                    <CartesianGrid strokeDasharray="3 3" />
 
-                {/* Adds grid lines to the chart */}
-                <CartesianGrid strokeDasharray="3 3" /> 
+                    <XAxis
+                      type="number"
+                      allowDecimals={false}
+                    />
 
-                {/* Shows categories on the X axis */}
-                <XAxis dataKey="category" /> 
+                    <YAxis
+                      type="category"
+                      dataKey="category"
+                      width={125}
+                      tick={{ fontSize: 11 }}
+                    />
 
-                {/* Shows view numbers on the Y axis */}
-                <YAxis /> 
+                    <Tooltip />
+                    <Legend />
 
-                {/* Shows data when the user moves over the chart */}
-                <Tooltip /> 
+                    <Bar
+                      dataKey="destinations"
+                      name="Destinations"
+                      fill="#15803D"
+                      radius={[0, 4, 4, 0]}
+                    />
 
-                {/* Shows the chart information */}
-                <Legend /> 
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
 
-                {/* Bar used to display category views */}
-                <Bar 
-                  dataKey="views" 
-                  fill="#15803D" 
-                /> 
+          </div>
 
-              </BarChart> 
+        </>
+      )}
 
-            </ResponsiveContainer> 
+      {/* Recent Activity and Quick Actions */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-          </div> 
+        {/* Recent Activity */}
+        <div className="lg:col-span-2 bg-white p-6 rounded-xl shadow-md">
 
-        </div> 
-
-      </div> 
-
-
-      {/* Recent Activity and Quick Actions
-          This section shows recent system activities
-          and useful admin shortcuts */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6"> 
-
-
-        {/* Recent Activity Section */}
-        <div className="lg:col-span-2 bg-white p-6 rounded-xl shadow-md"> 
-
-          {/* Section title */}
           <h2 className="text-lg font-semibold mb-4 text-gray-800">
             Recent Activity
-          </h2> 
+          </h2>
 
-          {/* List of recent activities */}
-          <ul className="space-y-4"> 
+          {loading ? (
+            <p className="text-sm text-gray-500">
+              Loading recent activity...
+            </p>
+          ) : error ? (
+            <p className="text-sm text-gray-500">
+              Recent activity is unavailable.
+            </p>
+          ) : recentActivity.length === 0 ? (
+            <p className="text-sm text-gray-500">
+              No recent activity found.
+            </p>
+          ) : (
+            <ul className="space-y-4">
+              {recentActivity.map((activity, index) => (
+                <li
+                  key={`${activity.type}-${activity.timestamp}-${index}`}
+                  className="flex items-start gap-3 text-sm text-gray-600"
+                >
+                  <span
+                    className={`w-2 h-2 mt-1.5 rounded-full flex-shrink-0 ${
+                      activityColors[activity.type] ||
+                      'bg-gray-400'
+                    }`}
+                  />
 
+                  <div>
+                    <p className="font-medium text-gray-700">
+                      {activity.message}
+                    </p>
 
-            {/* Activity 1 - New booking */}
-            <li className="flex items-start space-x-3 text-sm text-gray-600"> 
+                    <p className="text-xs text-gray-400 mt-1">
+                      {new Date(
+                        activity.timestamp
+                      ).toLocaleString('en-GB')}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
 
-              {/* Green dot used as activity indicator */}
-              <span className="w-2 h-2 mt-1.5 rounded-full bg-eco-forest"></span> 
+        </div>
 
-              {/* Activity message */}
-              <span>
-                New booking #B-4092 created for Sigiriya Rock Fortress.
-              </span> 
+        {/* Quick Actions */}
+        <div className="bg-white p-6 rounded-xl shadow-md">
 
-            </li> 
-
-
-            {/* Activity 2 - New user registration */}
-            <li className="flex items-start space-x-3 text-sm text-gray-600"> 
-
-              {/* Blue dot used as activity indicator */}
-              <span className="w-2 h-2 mt-1.5 rounded-full bg-eco-ocean"></span> 
-
-              {/* Activity message */}
-              <span>
-                New user registration: John Doe.
-              </span> 
-
-            </li> 
-
-
-            {/* Activity 3 - New review */}
-            <li className="flex items-start space-x-3 text-sm text-gray-600"> 
-
-              {/* Orange dot used as activity indicator */}
-              <span className="w-2 h-2 mt-1.5 rounded-full bg-eco-sunset"></span> 
-
-              {/* Activity message */}
-              <span>
-                New review pending moderation for Yala National Park.
-              </span> 
-
-            </li> 
-
-
-            {/* Activity 4 - Donation campaign */}
-            <li className="flex items-start space-x-3 text-sm text-gray-600"> 
-
-              {/* Gray dot used as activity indicator */}
-              <span className="w-2 h-2 mt-1.5 rounded-full bg-gray-400"></span> 
-
-              {/* Activity message */}
-              <span>
-                Campaign "Plant 10,000 Trees" reached 80% of goal.
-              </span> 
-
-            </li> 
-
-
-            {/* Activity 5 - System alert */}
-            <li className="flex items-start space-x-3 text-sm text-gray-600"> 
-
-              {/* Red dot shows an important system alert */}
-              <span className="w-2 h-2 mt-1.5 rounded-full bg-red-500"></span> 
-
-              {/* Alert message */}
-              <span>
-                System alert: High traffic spike detected.
-              </span> 
-
-            </li> 
-
-          </ul> 
-
-        </div> 
-
-
-        {/* Quick Actions Section */}
-        <div className="bg-white p-6 rounded-xl shadow-md"> 
-
-          {/* Section title */}
           <h2 className="text-lg font-semibold mb-4 text-gray-800">
             Quick Actions
-          </h2> 
+          </h2>
 
-          {/* Contains buttons for common admin actions */}
-          <div className="flex flex-col space-y-3"> 
+          <div className="flex flex-col space-y-3">
 
-
-            {/* Button to add a new destination */}
-            <Link 
-              to="/admin/manage-destinations/add" 
+            <Link
+              to="/admin/manage-destinations/add"
               className="w-full text-center bg-eco-ocean hover:bg-cyan-800 text-white rounded-lg px-6 py-2.5 font-medium transition-colors"
-            > 
-              Add Destination 
-            </Link> 
+            >
+              Add Destination
+            </Link>
 
-
-            {/* Button to moderate reviews */}
-            <Link 
-              to="/admin/moderation" 
+            <Link
+              to="/admin/moderation"
               className="w-full text-center border border-eco-ocean text-eco-ocean hover:bg-cyan-50 rounded-lg px-6 py-2.5 font-medium transition-colors"
-            > 
-              Moderate Reviews 
-            </Link> 
+            >
+              Moderate Reviews
+            </Link>
 
-
-            {/* Button to export dashboard data */}
-            <Link 
-              to="/admin/export" 
+            <Link
+              to="/admin/export"
               className="w-full text-center border border-gray-300 text-gray-700 hover:bg-gray-50 rounded-lg px-6 py-2.5 font-medium transition-colors"
-            > 
-              Export Data 
-            </Link> 
+            >
+              Export Data
+            </Link>
 
-          </div> 
+          </div>
+        </div>
 
-        </div> 
+      </div>
+    </div>
+  );
+};
 
-      </div> 
-
-    </div> 
-  ); 
-}; 
-
-
-// Export the AdminDashboardPage component
-// so it can be used in other files
 export default AdminDashboardPage;
