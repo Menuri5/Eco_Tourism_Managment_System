@@ -3,6 +3,7 @@
  */
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import PageHeader from '../../components/PageHeader';
 import { useDestinations, useCategories } from '../../context/GlobalDataContext';
 import { HiOutlineMagnifyingGlass, HiStar } from 'react-icons/hi2';
 import DestinationCard from '../../components/DestinationCard';
@@ -49,16 +50,15 @@ export default function DestinationsPage() {
   const totalPages = Math.ceil(filteredDestinations.length / ITEMS_PER_PAGE);
 
   return (
+    <>
+    <PageHeader
+      title={selectedCategory ? `${selectedCategory.icon || ''} ${selectedCategory.name}` : 'Explore eco-destinations'}
+      subtitle={`${filteredDestinations.length} destination${filteredDestinations.length === 1 ? '' : 's'} ${selectedCategory ? 'in this category' : 'across Sri Lanka'}. Filter by category, sort by rating or price.`}
+    />
     <div className="p-6 max-w-7xl mx-auto space-y-6">
-      <h1 className="text-3xl font-bold text-gray-800">
-        {selectedCategory ? `${selectedCategory.icon || ''} ${selectedCategory.name}` : 'Explore Eco-Destinations'}
-      </h1>
-      <p className="text-sm text-gray-500 -mt-4">
-        {filteredDestinations.length} destination{filteredDestinations.length === 1 ? '' : 's'} found
-      </p>
 
       {/* Control panel: Search input and filter/sort dropdowns */}
-      <div className="bg-white p-4 rounded-xl shadow-md flex flex-col md:flex-row gap-4 items-center justify-between">
+      <div className="bg-white p-4 rounded-2xl shadow-[0_8px_30px_rgba(28,61,31,0.08)] ring-1 ring-[#EFE6D2] flex flex-col md:flex-row gap-4 items-center justify-between">
         {/* Search Input */}
         <div className="relative w-full md:w-96">
           <input
@@ -138,5 +138,6 @@ export default function DestinationsPage() {
         </div>
       )}
     </div>
+    </>
   );
 }

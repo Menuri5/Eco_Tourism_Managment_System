@@ -1,46 +1,33 @@
 /**
  * Category Card component
+ * A photo tile that opens the destinations list already filtered to this category.
  */
 import React from 'react';
 import { Link } from 'react-router-dom';
 
-// Receives one "category" object as a prop
 export default function CategoryCard({ category }) {
-  
-  // Safety check: don't render anything if no category data given
   if (!category) return null;
 
   return (
-    // Whole card is clickable — wrapped in a Link, not just a <div>
-    // Clicking it navigates to the destinations page, filtered by this category's slug
-    // e.g. /destinations?category=wildlife
-    <Link 
+    <Link
       to={`/destinations?category=${category.slug}`}
-      className="group block rounded-xl overflow-hidden relative aspect-[4/3] shadow-md hover:shadow-xl transition-all"
-      // aspect-[4/3] forces a fixed width:height ratio for the card
-      // "group" lets child elements react to hover on this parent (used below)
+      className="group relative block aspect-[4/3] overflow-hidden rounded-[2rem_0.75rem_2rem_0.75rem] shadow-[0_8px_30px_rgba(28,61,31,0.12)] transition hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(28,61,31,0.22)]"
     >
-      {/* Background image */}
-      <img 
-        src={category.image || "https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=600&auto=format&fit=crop"} 
-        // fallback image if category has none
-        alt={category.name} 
-        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-        // group-hover:scale-110 -> image zooms in slightly when you hover the card (nice effect)
+      <img
+        src={category.image || 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=600&auto=format&fit=crop'}
+        alt={category.name}
+        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
       />
-      
-      {/* Dark gradient overlay on top of the image, so white text is readable */}
-      {/* Darker at bottom (black/80), fading to transparent at top */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent"></div>
-      
-      {/* Text content, centered on top of the image */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center p-4">
-        <span className="text-4xl mb-3">{category.icon}</span> {/* emoji or icon character, e.g. 🌊 */}
-        <h3 className="text-2xl font-bold text-white text-center mb-1">{category.name}</h3> {/* e.g. "Wildlife" */}
-        
-        {/* small pill badge showing how many destinations are in this category */}
-        <span className="bg-white/20 backdrop-blur-md text-white text-xs font-medium px-2.5 py-1 rounded-full border border-white/30">
-          {category.count} Destinations
+      {/* Green-tinted fade at the bottom so the white text stays readable */}
+      <div className="absolute inset-0 bg-gradient-to-t from-[#14260F]/80 via-[#1C3D1F]/15 to-transparent"></div>
+
+      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5">
+        <div>
+          <span className="text-3xl" aria-hidden="true">{category.icon}</span>
+          <h3 className="mt-1 text-2xl font-extrabold text-white">{category.name}</h3>
+        </div>
+        <span className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-bold text-eco-forest">
+          {category.count} places
         </span>
       </div>
     </Link>

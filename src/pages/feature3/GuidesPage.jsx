@@ -36,7 +36,7 @@ export default function GuidesPage() {
       </div>
 
       {/* Information banner about certified eco-partners */}
-      <div className="bg-cyan-50 border border-cyan-100 rounded-xl p-4 flex items-start">
+      <div className="bg-[#EAF4DE] rounded-2xl p-4 flex items-start">
         <HiOutlineShieldCheck className="text-eco-ocean flex-shrink-0 text-2xl mr-3" />
         <p className="text-sm text-cyan-800">All guides listed here are officially certified EcoLanka partners, trained in sustainable tourism practices and local conservation protocols.</p>
       </div>

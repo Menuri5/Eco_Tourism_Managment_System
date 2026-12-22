@@ -36,7 +36,7 @@ export default function ForgotPasswordPage() {
 
   // Render the page. The outer div is a full-height light gray background with the card centered vertically
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-b from-[#FFF3DF] via-[#FFFAF0] to-[#EAF4DE] flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       {/* Limits the card width and centers it horizontally */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         {/* White card with rounded corners - all content inside is centered */}

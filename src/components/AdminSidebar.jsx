@@ -46,10 +46,10 @@ export default function AdminSidebar({ role = 'admin' }) {
 
   return (
     // Outer container: fixed width (w-64), full screen height, dark background
-    <div className="flex flex-col w-64 h-screen bg-gray-900 text-white shadow-xl flex-shrink-0">
+    <div className="flex flex-col w-64 h-screen bg-[#14260F] text-white shadow-xl flex-shrink-0">
       
       {/* Top section: logo + title */}
-      <div className="flex items-center h-20 px-6 border-b border-gray-800">
+      <div className="flex items-center h-20 px-6 border-b border-white/10">
         <img 
           src={logo} 
           alt="EcoLanka" 

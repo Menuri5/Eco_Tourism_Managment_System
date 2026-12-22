@@ -1,66 +1,48 @@
 /**
  * Destination Card component
+ * Shows one destination as a card: photo, rating, price, name, place and category.
  */
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { HiStar } from 'react-icons/hi2'; // star icon, used for the rating badge
 
-// Receives one "destination" object as a prop
 export default function DestinationCard({ destination }) {
-  
-  // Safety check: don't render if no data passed
   if (!destination) return null;
 
   return (
-    // Whole card is clickable -> goes to that destination's detail page
-    <Link 
-      to={`/destinations/${destination.id}`} 
-      className="bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow overflow-hidden flex flex-col group h-full"
-      // "group" lets child elements (like the image) react to hover on this parent
-      // h-full -> stretches to fill parent grid cell height, keeps cards same height in a grid
+    <Link
+      to={`/destinations/${destination.id}`}
+      className="group flex h-full flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-[0_8px_30px_rgba(28,61,31,0.08)] ring-1 ring-[#EFE6D2] transition hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(28,61,31,0.16)]"
     >
-      {/* ---- Image section ---- */}
-      <div className="relative h-48 overflow-hidden shrink-0">
-        <img 
-          src={destination.image} 
-          alt={destination.name} 
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
-          // image zooms in slightly on hover (same trick as CategoryCard, smaller zoom here)
+      {/* ---- Photo ---- */}
+      <div className="relative h-52 shrink-0 overflow-hidden bg-[#EAF4DE]">
+        <img
+          src={destination.image}
+          alt={destination.name}
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
-        
-        {/* Dark gradient at the bottom of the image (subtle, mainly for visual depth) */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none"></div>
-        {/* pointer-events-none = this overlay doesn't block clicks, they pass through to the Link underneath */}
-        
-        {/* Rating badge, top-right corner, e.g. "⭐ 4.8" */}
-        <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm px-2 py-1 rounded text-sm font-semibold flex items-center">
-          <HiStar className="text-amber-500 mr-1" /> {destination.rating}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#14260F]/45 to-transparent"></div>
+
+        {/* Rating, top-right */}
+        <div className="absolute right-3 top-3 flex items-center rounded-full bg-white/95 px-2.5 py-1 text-sm font-bold text-eco-forest shadow">
+          <HiStar className="mr-1 text-[#F2A93B]" /> {destination.rating}
+        </div>
+
+        {/* Price, bottom-left ($0 means free entry) */}
+        <div className="absolute bottom-3 left-3 rounded-full bg-[#F6A27C] px-3 py-1 text-sm font-extrabold text-[#5A2410] shadow">
+          {destination.price === 0 ? 'Free' : `$${destination.price}`}
         </div>
       </div>
-      
-      {/* ---- Text content section ---- */}
-      <div className="p-4 flex flex-col flex-grow">
-        
-        {/* Name + Price on the same row */}
-        <div className="flex justify-between items-start mb-2">
-          <h2 className="text-lg font-bold text-gray-800 line-clamp-1">{destination.name}</h2>
-          {/* line-clamp-1 = cuts name to 1 line with "..." if too long */}
-          
-          <span className="text-eco-ocean font-bold shrink-0 ml-2">
-            {/* If price is 0, show "$0" (means free entry); otherwise show the price */}
-            {destination.price === 0 ? '$0' : `$${destination.price}`}
-          </span>
-        </div>
-        
-        <p className="text-sm text-gray-500 mb-3 line-clamp-1">{destination.location}</p>
-        <p className="text-sm text-gray-600 line-clamp-2 mb-4">{destination.description}</p>
-        {/* description gets 2 lines max before truncating */}
-        
-        {/* mt-auto pushes the category tag to the bottom of the card,
-            even if description text is short — keeps all cards aligned in a grid */}
+
+      {/* ---- Text ---- */}
+      <div className="flex flex-grow flex-col p-5">
+        <h2 className="line-clamp-1 text-lg font-extrabold text-eco-forest">{destination.name}</h2>
+        <p className="mb-3 mt-1 line-clamp-1 text-sm text-gray-500">{destination.location}</p>
+        <p className="mb-4 line-clamp-2 text-sm leading-relaxed text-gray-600">{destination.description}</p>
+        {/* mt-auto keeps the category tag at the bottom so cards in a row line up */}
         <div className="mt-auto">
-          <span className="inline-block bg-cyan-50 text-eco-ocean text-xs px-2 py-1 rounded-full">
-            {destination.category} {/* e.g. "Wildlife", "Beach", "Cultural" */}
+          <span className="inline-block rounded-full bg-[#EAF4DE] px-3 py-1 text-xs font-bold text-eco-forest">
+            {destination.category}
           </span>
         </div>
       </div>
