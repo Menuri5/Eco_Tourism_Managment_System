@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Header component for the public site
  */
 import React, { useState } from 'react';
@@ -84,7 +84,6 @@ export default function Header() {
         
         {/* ---- Right side: login state stuff — also desktop only ---- */}
         <div className="hidden lg:flex lg:flex-1 lg:justify-end items-center gap-4">
-          
           {isAuthenticated ? (
             // ====== LOGGED IN VIEW ======
             <>
