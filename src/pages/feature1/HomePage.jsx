@@ -1,4 +1,4 @@
-/**
+﻿/**
  * HomePage component for the EcoLanka project.
  * The main landing page featuring hero section, featured destinations, categories, and campaigns.
  */
