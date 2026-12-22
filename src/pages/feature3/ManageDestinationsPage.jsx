@@ -6,21 +6,32 @@ import { useDestinations } from '../../context/GlobalDataContext';
 import { HiOutlinePencilSquare, HiOutlineTrash, HiPlus, HiXMark } from 'react-icons/hi2';
 import ImagePicker from '../../components/admin/ImagePicker';
 
-export default function ManageDestinationsPage() {
+export default function ManageDestinationsPage({
+  initialAddOpen = false,
+  onCloseAddMode,
+}) {
   // 1. Fetch destination management hooks and context data
   const { destinations, addDestination, updateDestination, deleteDestination } = useDestinations();
-  
+
   // 2. State configuration for managing the add/edit form modal and active item ID
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] =
+    useState(initialAddOpen);
   const [editingId, setEditingId] = useState(null);
-  
+
   // 3. Initial state template for destination form fields
-  const initialFormState = { 
-    name: '', category: '', location: '', price: 0, 
+  const initialFormState = {
+    name: '', category: '', location: '', price: 0,
     image: '', images: [], description: '', highlights: ''
   };
   const [formData, setFormData] = useState(initialFormState);
-  
+  const closeModal = () => {
+    setIsModalOpen(false);
+
+    if (initialAddOpen && onCloseAddMode) {
+      onCloseAddMode();
+    }
+  };
+
   // 4. State variables for controlling the delete confirmation dialog
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
@@ -80,9 +91,13 @@ export default function ManageDestinationsPage() {
       highlights: formData.highlights.split(',').map(h => h.trim()).filter(Boolean),
       images: formData.images.filter(Boolean)
     };
-    if (editingId) updateDestination(editingId, payload);
-    else addDestination(payload);
-    setIsModalOpen(false);
+    if (editingId) {
+      updateDestination(editingId, payload);
+    } else {
+      addDestination(payload);
+    }
+
+    closeModal();
   };
 
   // 12. Executes deletion and closes confirmation dialog
@@ -144,42 +159,42 @@ export default function ManageDestinationsPage() {
       {isModalOpen && (
         <div className="fixed inset-0 z-50 overflow-y-auto pt-10">
           <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
-            <div className="fixed inset-0 transition-opacity" onClick={() => setIsModalOpen(false)}>
+            <div className="fixed inset-0 transition-opacity" onClick={closeModal}>
               <div className="absolute inset-0 bg-gray-900 opacity-75"></div>
             </div>
             <div className="relative inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-3xl sm:w-full">
               <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
                 <div className="flex justify-between items-center mb-5">
                   <h3 className="text-lg font-medium text-gray-900">{editingId ? 'Edit Destination' : 'Add Destination'}</h3>
-                  <button onClick={() => setIsModalOpen(false)} className="text-gray-400 hover:text-gray-500"><HiXMark className="h-6 w-6" /></button>
+                  <button onClick={closeModal} className="text-gray-400 hover:text-gray-500"><HiXMark className="h-6 w-6" /></button>
                 </div>
                 <form onSubmit={handleSubmit} className="space-y-4 grid grid-cols-2 gap-4">
                   {/* Destination Name */}
                   <div className="col-span-2 sm:col-span-1">
                     <label className="block text-sm font-medium text-gray-700">Name</label>
-                    <input type="text" required value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm" />
+                    <input type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm" />
                   </div>
                   {/* Category Field */}
                   <div className="col-span-2 sm:col-span-1">
                     <label className="block text-sm font-medium text-gray-700">Category</label>
-                    <input type="text" required value={formData.category} onChange={(e) => setFormData({...formData, category: e.target.value})} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm" />
+                    <input type="text" required value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm" />
                   </div>
                   {/* Location Field */}
                   <div className="col-span-2 sm:col-span-1">
                     <label className="block text-sm font-medium text-gray-700">Location</label>
-                    <input type="text" required value={formData.location} onChange={(e) => setFormData({...formData, location: e.target.value})} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm" />
+                    <input type="text" required value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm" />
                   </div>
                   {/* Price Field */}
                   <div className="col-span-2 sm:col-span-1">
                     <label className="block text-sm font-medium text-gray-700">Price ($)</label>
-                    <input type="number" required value={formData.price} onChange={(e) => setFormData({...formData, price: Number(e.target.value)})} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm" />
+                    <input type="number" required value={formData.price} onChange={(e) => setFormData({ ...formData, price: Number(e.target.value) })} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm" />
                   </div>
                   {/* Primary Thumbnail Image Picker */}
                   <div className="col-span-2">
-                    <ImagePicker 
-                      label="Primary Image URL (Thumbnail)" 
-                      value={formData.image} 
-                      onChange={(val) => setFormData({...formData, image: val})} 
+                    <ImagePicker
+                      label="Primary Image URL (Thumbnail)"
+                      value={formData.image}
+                      onChange={(val) => setFormData({ ...formData, image: val })}
                     />
                   </div>
                   {/* Dynamic Gallery Images Array Manager */}
@@ -192,10 +207,10 @@ export default function ManageDestinationsPage() {
                     </div>
                     {formData.images.map((img, idx) => (
                       <div key={idx} className="relative bg-gray-50 p-3 rounded-lg border border-gray-100">
-                        <ImagePicker 
-                          label={`Gallery Image ${idx + 1}`} 
-                          value={img} 
-                          onChange={(val) => handleImageArrayChange(idx, val)} 
+                        <ImagePicker
+                          label={`Gallery Image ${idx + 1}`}
+                          value={img}
+                          onChange={(val) => handleImageArrayChange(idx, val)}
                         />
                         <button type="button" onClick={() => removeImageField(idx)} className="absolute top-3 right-3 text-red-400 hover:text-red-600">
                           <HiOutlineTrash className="h-4 w-4" />
@@ -206,19 +221,19 @@ export default function ManageDestinationsPage() {
                   {/* Highlights Input */}
                   <div className="col-span-2">
                     <label className="block text-sm font-medium text-gray-700">Highlights (comma separated)</label>
-                    <input type="text" required value={formData.highlights} onChange={(e) => setFormData({...formData, highlights: e.target.value})} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm" />
+                    <input type="text" required value={formData.highlights} onChange={(e) => setFormData({ ...formData, highlights: e.target.value })} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm" />
                   </div>
                   {/* Description Textarea */}
                   <div className="col-span-2">
                     <label className="block text-sm font-medium text-gray-700">Description</label>
-                    <textarea rows="4" required value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm"></textarea>
+                    <textarea rows="4" required value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm"></textarea>
                   </div>
                   {/* Form Action Buttons */}
                   <div className="col-span-2 sm:flex sm:flex-row-reverse mt-4">
                     <button type="submit" className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-eco-ocean text-base font-medium text-white hover:bg-cyan-800 focus:outline-none sm:ml-3 sm:w-auto sm:text-sm">
                       {editingId ? 'Save Changes' : 'Add Destination'}
                     </button>
-                    <button type="button" onClick={() => setIsModalOpen(false)} className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                    <button type="button" onClick={closeModal} className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
                       Cancel
                     </button>
                   </div>
