@@ -10,7 +10,7 @@ export default function Footer() {
   return (
     // aria-labelledby links this <footer> to the hidden heading below,
     // so screen readers announce "Footer" when entering this section
-    <footer className="bg-gray-900 text-gray-300" aria-labelledby="footer-heading">
+    <footer className="bg-[#E4EFD5] text-eco-forest/90" aria-labelledby="footer-heading">
       
       {/* sr-only = visually hidden, but still read by screen readers (accessibility only, not visible on page) */}
       <h2 id="footer-heading" className="sr-only">Footer</h2>
@@ -22,9 +22,9 @@ export default function Footer() {
           {/* ---- Column 1: Logo + description (takes 1 of 3 columns) ---- */}
           <div className="space-y-8 xl:col-span-1">
             <Link to="/" className="flex items-center gap-2">
-              {/* the full-colour logo sits on a white badge so it stays readable on the dark footer */}
-              <img className="h-12 w-auto rounded-xl bg-white p-1.5" src={logo} alt="EcoLanka" />
-              <span className="text-2xl font-bold text-white">Eco Lanka</span>
+              
+              <img className="h-14 w-auto" src={logo} alt="EcoLanka" />
+              <span className="text-2xl font-bold text-eco-forest">Eco Lanka</span>
             </Link>
             <p className="text-sm leading-6">
               Serendib Eco Tourism. Discover the natural beauty of Sri Lanka while preserving its unique ecosystems for future generations.
@@ -37,22 +37,22 @@ export default function Footer() {
             {/* Nested grid: Quick Links + Support side by side */}
             <div className="md:grid md:grid-cols-2 md:gap-8">
               <div>
-                <h3 className="text-sm font-semibold leading-6 text-white">Quick Links</h3>
+                <h3 className="text-sm font-semibold leading-6 text-eco-forest">Quick Links</h3>
                 <ul role="list" className="mt-6 space-y-4">
-                  <li><Link to="/" className="text-sm leading-6 hover:text-white">Home</Link></li>
-                  <li><Link to="/destinations" className="text-sm leading-6 hover:text-white">Destinations</Link></li>
-                  <li><Link to="/campaigns" className="text-sm leading-6 hover:text-white">Campaigns</Link></li>
-                  <li><Link to="/about" className="text-sm leading-6 hover:text-white">About</Link></li>
+                  <li><Link to="/" className="text-sm leading-6 hover:text-eco-forest">Home</Link></li>
+                  <li><Link to="/destinations" className="text-sm leading-6 hover:text-eco-forest">Destinations</Link></li>
+                  <li><Link to="/campaigns" className="text-sm leading-6 hover:text-eco-forest">Campaigns</Link></li>
+                  <li><Link to="/about" className="text-sm leading-6 hover:text-eco-forest">About</Link></li>
                 </ul>
               </div>
               <div className="mt-10 md:mt-0">
-                <h3 className="text-sm font-semibold leading-6 text-white">Support</h3>
+                <h3 className="text-sm font-semibold leading-6 text-eco-forest">Support</h3>
                 <ul role="list" className="mt-6 space-y-4">
-                  <li><Link to="/help" className="text-sm leading-6 hover:text-white">Help Center</Link></li>
+                  <li><Link to="/help" className="text-sm leading-6 hover:text-eco-forest">Help Center</Link></li>
                   {/* The routes are /support and /help; /contact and /faqs do
                       not exist and landed on the 404 page. */}
-                  <li><Link to="/support" className="text-sm leading-6 hover:text-white">Contact</Link></li>
-                  <li><Link to="/help" className="text-sm leading-6 hover:text-white">FAQs</Link></li>
+                  <li><Link to="/support" className="text-sm leading-6 hover:text-eco-forest">Contact</Link></li>
+                  <li><Link to="/help" className="text-sm leading-6 hover:text-eco-forest">FAQs</Link></li>
                 </ul>
               </div>
             </div>
@@ -60,10 +60,10 @@ export default function Footer() {
             {/* Connect / Contact info section */}
             <div className="md:grid md:grid-cols-1 md:gap-8">
               <div>
-                <h3 className="text-sm font-semibold leading-6 text-white">Connect</h3>
+                <h3 className="text-sm font-semibold leading-6 text-eco-forest">Connect</h3>
                 <ul role="list" className="mt-6 space-y-4">
                   <li>
-                    <a href="mailto:info@ecolanka.com" className="flex items-center gap-2 text-sm leading-6 hover:text-white">
+                    <a href="mailto:info@ecolanka.com" className="flex items-center gap-2 text-sm leading-6 hover:text-eco-forest">
                       <HiEnvelope className="h-5 w-5" /> info@ecolanka.com
                     </a>
                   </li>
