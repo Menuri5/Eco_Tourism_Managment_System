@@ -7,6 +7,41 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Brand touches taken from the logo */
+::selection {
+  background: #CBE0AE;
+  color: #1C3D1F;
+}
+h1, h2, h3 {
+  font-family: 'Bricolage Grotesque', 'Nunito', system-ui, sans-serif;
+  letter-spacing: -0.015em;
+}
+/* Leaf shapes, taken from the logo: two opposite corners fully rounded */
+.leaf {
+  border-radius: 0 62% 0 62%;
+}
+.leaf-alt {
+  border-radius: 62% 0 62% 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+a, button {
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease,
+    box-shadow 0.15s ease, transform 0.15s ease;
+}
+:focus-visible {
+  outline: 2px solid #7A9C3E;
+  outline-offset: 2px;
+}
+/* Soft, leafy page headings and cards */
+.eco-card {
+  background: #fff;
+  border-radius: 1rem;
+  box-shadow: 0 1px 3px rgba(28, 61, 31, 0.08), 0 8px 24px rgba(28, 61, 31, 0.06);
+}
+
 /* Custom scrollbar for chat widget */
 .chat-scrollbar::-webkit-scrollbar {
   width: 6px;

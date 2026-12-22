@@ -9,7 +9,7 @@ import { Link, useNavigate } from 'react-router-dom';
 // useAuth gives access to the shared login function from AuthContext
 import { useAuth } from '../../context/AuthContext';
 // Logo image import (currently not used in the page - the text logo below is shown instead)
-import logo from '../../assets/logo.svg';
+import logoFull from '../../assets/logo-full.png';
 
 // LoginPage component - sign-in form for tourists, admins and managers
 export default function LoginPage() {
@@ -50,13 +50,10 @@ export default function LoginPage() {
 };
   // Render the page. The outer div is a full-height light gray background with the content centered vertically
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-b from-[#FFF3DF] via-[#FFFAF0] to-[#EAF4DE] flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       {/* Header section: logo, title and link to the register page */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex justify-center text-eco-ocean font-bold text-3xl items-center gap-2">
-            {/* Fallback to text if logo image is missing */}
-            <span className="bg-eco-ocean text-white p-2 rounded-lg">Eco</span>Lanka
-        </div>
+        <Link to="/" className="flex justify-center"><img src={logoFull} alt="Eco Lanka" className="h-28 w-auto" /></Link>
         {/* Page title */}
         <h1 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
           Sign in to your account
@@ -73,7 +70,7 @@ export default function LoginPage() {
       {/* Login card container */}
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         {/* White card that holds the error message, form, social buttons and demo credentials */}
-        <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10 border border-gray-100">
+        <div className="bg-white py-8 px-4 shadow-[0_16px_50px_rgba(28,61,31,0.12)] rounded-3xl sm:px-10 ring-1 ring-[#EFE6D2]">
           
           {/* Red error box - only shown when the error state is not empty */}
           {error && (
