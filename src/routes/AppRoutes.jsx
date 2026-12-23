@@ -31,6 +31,9 @@ import FavouritesPage from '../pages/feature2/FavouritesPage';
 import ReviewsPage from '../pages/feature2/ReviewsPage';
 import CampaignsPage from '../pages/feature4/CampaignsPage';
 import CampaignDetailPage from '../pages/feature4/CampaignDetailPage';
+import VolunteerRegistrationPage from '../pages/feature4/VolunteerRegistrationPage';
+import DonationRequestPage from '../pages/feature4/DonationRequestPage';
+import MyRequestsPage from '../pages/feature4/MyRequestsPage';
 import GuidesPage from '../pages/feature3/GuidesPage';
 import GuideDetailPage from '../pages/feature3/GuideDetailPage';
 import ProfilePage from '../pages/feature2/ProfilePage';
@@ -52,6 +55,7 @@ import AnalyticsPage from '../pages/feature5/AnalyticsPage';
 import ExportPage from '../pages/feature5/ExportPage';
 import ManageStaysPage from '../pages/feature4/ManageStaysPage';
 import ManageConservationAlertsPage from '../pages/feature5/ManageConservationAlertsPage';
+import ManageCampaignRequestsPage from '../pages/feature4/ManageCampaignRequestsPage';
 
 // â”€â”€â”€ Manager Pages â”€â”€â”€
 import ManagerDashboardPage from '../pages/feature5/ManagerDashboardPage';
@@ -121,6 +125,9 @@ export default function AppRoutes() {
         <Route path="reviews" element={<ReviewsPage />} />
         <Route path="campaigns" element={<CampaignsPage />} />
         <Route path="campaigns/:id" element={<CampaignDetailPage />} />
+        <Route path="volunteer-registration" element={<VolunteerRegistrationPage />} />
+        <Route path="donation-request" element={<DonationRequestPage />} />
+        <Route path="my-requests" element={<MyRequestsPage />} />
         <Route path="guides" element={<GuidesPage />} />
         <Route path="guides/:id" element={<GuideDetailPage />} /><Route path="profile" element={<ProfilePage />} />
         <Route path="notifications" element={<NotificationsPage />} />
@@ -153,6 +160,7 @@ export default function AppRoutes() {
         <Route path="admin/export" element={<ExportPage />} />
         <Route path="admin/manage-stays" element={<ManageStaysPage />} />
         <Route path="admin/conservation-alerts" element={<ManageConservationAlertsPage />} />
+        <Route path="admin/requests" element={<ManageCampaignRequestsPage />} />
       </Route>
 
       {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
@@ -172,6 +180,7 @@ export default function AppRoutes() {
         <Route path="manager/integrations" element={<IntegrationsPage />} />
         <Route path="manager/settings" element={<SettingsPage />} />
         <Route path="manager/analytics" element={<ManagerAnalyticsPage />} />
+        <Route path="manager/requests" element={<ManageCampaignRequestsPage />} />
       </Route>
 
       {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
@@ -181,5 +190,9 @@ export default function AppRoutes() {
     </Routes>
   );
 }
+
+
+
+
 
 

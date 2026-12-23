@@ -1,4 +1,4 @@
-
+﻿
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCampaigns } from '../../context/GlobalDataContext';
@@ -57,6 +57,34 @@ export default function CampaignsPage() {
           <div className="mt-8 text-sm text-white/80">
             Explore our active environmental and community campaigns.
           </div>
+        </div>
+      </section>
+
+      <section className="max-w-7xl mx-auto px-6 pt-8">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Link
+            to="/volunteer-registration"
+            className="flex items-center justify-center gap-2 bg-[#164b35] hover:bg-green-800 text-white py-4 px-5 rounded-xl font-semibold transition-colors"
+          >
+            <HiOutlineHeart className="h-5 w-5" />
+            Volunteer Registration
+          </Link>
+
+          <Link
+            to="/donation-request"
+            className="flex items-center justify-center gap-2 bg-white border border-green-700 text-green-800 hover:bg-green-50 py-4 px-5 rounded-xl font-semibold transition-colors"
+          >
+            <HiOutlineHeart className="h-5 w-5" />
+            Donation Request
+          </Link>
+
+          <Link
+            to="/my-requests"
+            className="flex items-center justify-center gap-2 bg-white border border-gray-200 text-gray-800 hover:bg-gray-50 py-4 px-5 rounded-xl font-semibold transition-colors"
+          >
+            My Requests
+            <HiOutlineArrowRight className="h-5 w-5" />
+          </Link>
         </div>
       </section>
 
@@ -193,3 +221,4 @@ export default function CampaignsPage() {
     </div>
   );
 }
+
