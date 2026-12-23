@@ -3,13 +3,14 @@
  * The filters live in the URL (?category=wildlife&maxPrice=40&minRating=4) so the page and the
  * sidebar stay in sync and a filtered view can be shared. Works on /destinations and /stays.
  */
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import LiveWeatherAlert from './LiveWeatherAlert';   // fetches real weather for a destination
 import { useDestinations, useCategories } from '../context/GlobalDataContext';
 import ConservationAlert from './ConservationAlert';
+import { apiRequest } from '../api/api';
 import { HiFunnel } from 'react-icons/hi2';            // funnel/filter icon
-
+import { Link } from 'react-router-dom';
 const STAY_TYPES = [
   { value: 'all', label: 'All places' },
   { value: 'stay', label: 'Stays' },
@@ -28,6 +29,40 @@ export default function TouristSidebar() {
   const { pathname } = useLocation();
   const [params, setParams] = useSearchParams();
   const onStays = pathname === '/stays';
+
+  // Load active conservation alerts from the database.
+  const [conservationAlerts, setConservationAlerts] = useState([]);
+  const [alertsLoading, setAlertsLoading] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadConservationAlerts = async () => {
+      try {
+        const result = await apiRequest('/conservation-alerts', { auth: false });
+
+        if (isMounted) {
+          setConservationAlerts(result.data || []);
+        }
+      } catch (error) {
+        console.error('Failed to load conservation alerts:', error);
+
+        if (isMounted) {
+          setConservationAlerts([]);
+        }
+      } finally {
+        if (isMounted) {
+          setAlertsLoading(false);
+        }
+      }
+    };
+
+    loadConservationAlerts();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Show live weather for the first few destinations that have coordinates.
   const weatherSpots = (destinations || [])
@@ -164,16 +199,46 @@ export default function TouristSidebar() {
           )}
         </div>
       </div>
-      
+            {/* ---- SECTION 3: Environmental Data ---- */}
+      <div className="mb-8 border-t pt-6">
+        <h3 className="text-lg font-bold text-gray-800 mb-4">
+          Environmental Data
+        </h3>
+
+        <Link
+          to="/environmental-data"
+          className="flex items-center gap-3 p-3 rounded-lg text-gray-600 hover:bg-eco-ocean/10 hover:text-eco-ocean transition-colors"
+        >
+          <span className="text-xl">🌱</span>
+          <span className="text-sm font-medium">View Environmental Data</span>
+        </Link>
+      </div>
       {/* ---- SECTION 3: Conservation Alerts ---- */}
       <div className="border-t pt-6">
         <h3 className="text-lg font-bold text-gray-800 mb-4">Conservation Alerts</h3>
         <div className="space-y-3">
-          {/* Reuses the ConservationAlert component you shared earlier */}
-          <ConservationAlert severity="warning" message="High tide warning at Mirissa beach." />
-          <ConservationAlert severity="info" message="Turtle nesting season started." />
+          {alertsLoading ? (
+            <p className="text-xs text-gray-500">
+              Loading conservation alerts...
+            </p>
+          ) : conservationAlerts.length === 0 ? (
+            <p className="text-xs text-gray-500">
+              No active conservation alerts right now.
+            </p>
+          ) : (
+            conservationAlerts.map((alert) => (
+              <div key={alert.id}>
+                <ConservationAlert
+                  severity={alert.severity}
+                  message={`${alert.title}: ${alert.message}${alert.location ? ` (${alert.location})` : ''}`}
+                />
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>
   );
 }
+
+

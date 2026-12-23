@@ -15,8 +15,11 @@ import {
   HiOutlineMap,
   HiOutlineChatBubbleLeftRight,
   HiOutlineCurrencyDollar,
+  HiOutlineBellAlert,
+  HiOutlineExclamationTriangle,
+  HiOutlineShieldCheck,
+  HiOutlineClock,
 } from 'react-icons/hi2';
-
 const AdminDashboardPage = () => {
   const { data, loading, error, reload } = useApiData('/admin/analytics');
 
@@ -30,6 +33,7 @@ const AdminDashboardPage = () => {
     <div className="p-6 bg-gray-50 min-h-screen">
       <h1 className="text-2xl font-bold text-gray-800 mb-6">Admin Dashboard</h1>
 
+      
       {/* Headline numbers */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <StatCard
@@ -53,6 +57,69 @@ const AdminDashboardPage = () => {
           icon={<HiOutlineCurrencyDollar className="w-6 h-6 text-eco-ocean" />}
         />
       </div>
+
+      {/* Conservation Alerts Statistics */}
+      <h2 className="text-lg font-semibold text-gray-800 mb-4">
+        Conservation Alerts Overview
+      </h2>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <StatCard
+          title="Total Alerts"
+          value={(stats.totalAlerts ?? 0).toLocaleString()}
+          icon={<HiOutlineBellAlert className="w-6 h-6 text-eco-ocean" />}
+        />
+
+        <StatCard
+          title="Active Alerts"
+          value={(stats.activeAlerts ?? 0).toLocaleString()}
+          icon={<HiOutlineShieldCheck className="w-6 h-6 text-eco-ocean" />}
+        />
+
+        <StatCard
+          title="Critical Alerts"
+          value={(stats.criticalAlerts ?? 0).toLocaleString()}
+          icon={<HiOutlineExclamationTriangle className="w-6 h-6 text-eco-ocean" />}
+        />
+
+        <StatCard
+          title="Expired Alerts"
+          value={(stats.expiredAlerts ?? 0).toLocaleString()}
+          icon={<HiOutlineClock className="w-6 h-6 text-eco-ocean" />}
+        />
+      </div>
+
+              {/* Conservation Alerts Statistics */}
+      <h2 className="text-lg font-semibold text-gray-800 mb-4">
+        Conservation Alerts Overview
+      </h2>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <StatCard
+          title="Total Alerts"
+          value={(stats.totalAlerts ?? 0).toLocaleString()}
+          icon={<HiOutlineBellAlert className="w-6 h-6 text-eco-ocean" />}
+        />
+
+        <StatCard
+          title="Active Alerts"
+          value={(stats.activeAlerts ?? 0).toLocaleString()}
+          icon={<HiOutlineShieldCheck className="w-6 h-6 text-eco-ocean" />}
+        />
+
+        <StatCard
+          title="Critical Alerts"
+          value={(stats.criticalAlerts ?? 0).toLocaleString()}
+          icon={<HiOutlineExclamationTriangle className="w-6 h-6 text-eco-ocean" />}
+        />
+
+        <StatCard
+          title="Expired Alerts"
+          value={(stats.expiredAlerts ?? 0).toLocaleString()}
+          icon={<HiOutlineClock className="w-6 h-6 text-eco-ocean" />}
+        />
+      </div>
+      
 
       {/* Reviews waiting for moderation */}
       {stats.pendingReviews > 0 && (

@@ -37,9 +37,10 @@ const getRecommendations = async (req, res) => {
     );
 
     // profiles.preferences holds category slugs chosen at sign-up.
-    const preferences = Array.isArray(req.user.preferences) ? req.user.preferences : [];
-    const preferredSlugs = new Set(preferences.map((p) => String(p).toLowerCase()));
-
+   const preferences = Array.isArray(req.user.preferences) ? req.user.preferences : [];
+const preferredValues = new Set(
+  preferences.map((p) => String(p).trim().toLowerCase())
+);
     const { data: destinations, error: destErr } = await supabase
       .from('destinations')
       .select('*, categories(id, name, slug, icon)');
@@ -51,14 +52,19 @@ const getRecommendations = async (req, res) => {
         let score = 0;
         const reasons = [];
 
-        if (favouriteCategories.has(d.category_id)) {
-          score += W.FAVOURITE_CATEGORY;
+if (
+  preferredValues.has(String(d.categories?.slug || '').toLowerCase()) ||
+  preferredValues.has(String(d.categories?.name || '').toLowerCase())
+) {          score += W.FAVOURITE_CATEGORY;
           reasons.push(`Similar to destinations you saved in ${d.categories?.name || 'this category'}`);
         }
-        if (d.categories?.slug && preferredSlugs.has(String(d.categories.slug).toLowerCase())) {
-          score += W.PREFERRED_CATEGORY;
-          reasons.push(`Matches your interest in ${d.categories.name}`);
-        }
+        if (
+  preferredValues.has(String(d.categories?.slug || '').toLowerCase()) ||
+  preferredValues.has(String(d.categories?.name || '').toLowerCase())
+) {
+  score += W.PREFERRED_CATEGORY;
+  reasons.push(`Matches your interest in ${d.categories?.name || 'this category'}`);
+}
         if (d.is_featured) {
           score += W.FEATURED;
           reasons.push('Featured destination');
@@ -76,8 +82,7 @@ const getRecommendations = async (req, res) => {
       // A brand new user has no favourites and no preferences, so the ranking
       // falls back to featured-then-rating. Say so rather than implying
       // personalisation that did not happen.
-      personalised: favouriteCategories.size > 0 || preferredSlugs.size > 0,
-      basedOn: {
+personalised: favouriteCategories.size > 0 || preferredValues.size > 0,      basedOn: {
         favourites: savedIds.size,
         preferences: preferences.length,
       },

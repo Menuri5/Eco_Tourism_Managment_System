@@ -1,14 +1,14 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+﻿import { Routes, Route, Navigate } from 'react-router-dom';
 
-// ─── Layouts ───
+// â”€â”€â”€ Layouts â”€â”€â”€
 import PublicLayout from '../layouts/PublicLayout';
 import TouristLayout from '../layouts/TouristLayout';
 import AdminLayout from '../layouts/AdminLayout';
 
-// ─── Protected Route Wrapper ───
+// â”€â”€â”€ Protected Route Wrapper â”€â”€â”€
 import ProtectedRoute from '../components/ProtectedRoute';
 
-// ─── Public Pages ───
+// â”€â”€â”€ Public Pages â”€â”€â”€
 import HomePage from '../pages/feature1/HomePage';
 import AboutPage from '../pages/feature1/AboutPage';
 import LoginPage from '../pages/feature1/LoginPage';
@@ -17,7 +17,7 @@ import VerifyEmailPage from '../pages/feature1/VerifyEmailPage';
 import ForgotPasswordPage from '../pages/feature1/ForgotPasswordPage';
 import NotFoundPage from '../pages/feature1/NotFoundPage';
 import ResetPasswordPage from '../pages/feature1/ResetPasswordPage';
-// ─── Tourist Pages ───
+// â”€â”€â”€ Tourist Pages â”€â”€â”€
 import DashboardPage from '../pages/feature2/DashboardPage';
 import DestinationsPage from '../pages/feature3/DestinationsPage';
 import SearchPage from '../pages/feature2/SearchPage';
@@ -32,12 +32,13 @@ import ReviewsPage from '../pages/feature2/ReviewsPage';
 import CampaignsPage from '../pages/feature4/CampaignsPage';
 import CampaignDetailPage from '../pages/feature4/CampaignDetailPage';
 import GuidesPage from '../pages/feature3/GuidesPage';
+import GuideDetailPage from '../pages/feature3/GuideDetailPage';
 import ProfilePage from '../pages/feature2/ProfilePage';
 import NotificationsPage from '../pages/feature2/NotificationsPage';
 import StaysPage from '../pages/feature4/StaysPage';
 import StayDetailPage from '../pages/feature4/StayDetailPage';
 
-// ─── Admin Pages ───
+// â”€â”€â”€ Admin Pages â”€â”€â”€
 import AdminLoginPage from '../pages/feature1/AdminLoginPage';
 import AdminDashboardPage from '../pages/feature5/AdminDashboardPage';
 import ManageDestinationsPage from '../pages/feature3/ManageDestinationsPage';
@@ -50,35 +51,36 @@ import ModerationPage from '../pages/feature5/ModerationPage';
 import AnalyticsPage from '../pages/feature5/AnalyticsPage';
 import ExportPage from '../pages/feature5/ExportPage';
 import ManageStaysPage from '../pages/feature4/ManageStaysPage';
+import ManageConservationAlertsPage from '../pages/feature5/ManageConservationAlertsPage';
 
-// ─── Manager Pages ───
+// â”€â”€â”€ Manager Pages â”€â”€â”€
 import ManagerDashboardPage from '../pages/feature5/ManagerDashboardPage';
 import HealthPage from '../pages/feature5/HealthPage';
 import IntegrationsPage from '../pages/feature5/IntegrationsPage';
 import SettingsPage from '../pages/feature5/SettingsPage';
 import ManagerAnalyticsPage from '../pages/feature5/ManagerAnalyticsPage';
 
-// ─── Support Pages ───
+// â”€â”€â”€ Support Pages â”€â”€â”€
 import HelpPage from '../pages/feature1/HelpPage';
 import SupportPage from '../pages/feature1/SupportPage';
 
 /**
- * AppRoutes — Central route configuration for EcoLanka.
+ * AppRoutes â€” Central route configuration for EcoLanka.
  *
  * Route hierarchy:
- * 1. Public routes (PublicLayout) — accessible to everyone
- * 2. Tourist routes (TouristLayout + ProtectedRoute) — requires 'tourist' role
- * 3. Admin routes (AdminLayout + ProtectedRoute) — requires 'admin' role
- * 4. Manager routes (AdminLayout + ProtectedRoute) — requires 'manager' role
- * 5. Support routes (PublicLayout) — accessible to everyone
- * 6. Catch-all → 404
+ * 1. Public routes (PublicLayout) â€” accessible to everyone
+ * 2. Tourist routes (TouristLayout + ProtectedRoute) â€” requires 'tourist' role
+ * 3. Admin routes (AdminLayout + ProtectedRoute) â€” requires 'admin' role
+ * 4. Manager routes (AdminLayout + ProtectedRoute) â€” requires 'manager' role
+ * 5. Support routes (PublicLayout) â€” accessible to everyone
+ * 6. Catch-all â†’ 404
  */
 export default function AppRoutes() {
   return (
     <Routes>
-      {/* ═══════════════════════════════════════════════════
-          🌐 PUBLIC ROUTES — No authentication required
-          ═══════════════════════════════════════════════════ */}
+      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+          ðŸŒ PUBLIC ROUTES â€” No authentication required
+          â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       <Route element={<PublicLayout />}>
         <Route index element={<HomePage />} />
         <Route path="about" element={<AboutPage />} />
@@ -92,13 +94,13 @@ export default function AppRoutes() {
         <Route path="help" element={<HelpPage />} />
         <Route path="support" element={<SupportPage />} />
 
-        {/* 404 — explicit path and catch-all */}
+        {/* 404 â€” explicit path and catch-all */}
         <Route path="error/404" element={<NotFoundPage />} />
       </Route>
 
-      {/* ═══════════════════════════════════════════════════
-          🧳 TOURIST ROUTES — Requires 'tourist' authentication
-          ═══════════════════════════════════════════════════ */}
+      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+          ðŸ§³ TOURIST ROUTES â€” Requires 'tourist' authentication
+          â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       <Route
         element={
           <ProtectedRoute requiredRole="tourist">
@@ -120,15 +122,15 @@ export default function AppRoutes() {
         <Route path="campaigns" element={<CampaignsPage />} />
         <Route path="campaigns/:id" element={<CampaignDetailPage />} />
         <Route path="guides" element={<GuidesPage />} />
-        <Route path="profile" element={<ProfilePage />} />
+        <Route path="guides/:id" element={<GuideDetailPage />} /><Route path="profile" element={<ProfilePage />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="stays" element={<StaysPage />} />
         <Route path="stays/:id" element={<StayDetailPage />} />
       </Route>
 
-      {/* ═══════════════════════════════════════════════════
-          🛠️ ADMIN ROUTES — Requires 'admin' authentication
-          ═══════════════════════════════════════════════════ */}
+      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+          ðŸ› ï¸ ADMIN ROUTES â€” Requires 'admin' authentication
+          â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       <Route path="admin/login" element={<AdminLoginPage />} />
       <Route
         element={
@@ -150,11 +152,12 @@ export default function AppRoutes() {
         <Route path="admin/analytics" element={<AnalyticsPage />} />
         <Route path="admin/export" element={<ExportPage />} />
         <Route path="admin/manage-stays" element={<ManageStaysPage />} />
+        <Route path="admin/conservation-alerts" element={<ManageConservationAlertsPage />} />
       </Route>
 
-      {/* ═══════════════════════════════════════════════════
-          ⚙️ MANAGER ROUTES — Requires 'manager' authentication
-          ═══════════════════════════════════════════════════ */}
+      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+          âš™ï¸ MANAGER ROUTES â€” Requires 'manager' authentication
+          â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       <Route
         element={
           <ProtectedRoute requiredRole="manager">
@@ -171,10 +174,12 @@ export default function AppRoutes() {
         <Route path="manager/analytics" element={<ManagerAnalyticsPage />} />
       </Route>
 
-      {/* ═══════════════════════════════════════════════════
-          🚫 CATCH-ALL — 404 Not Found
-          ═══════════════════════════════════════════════════ */}
+      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+          ðŸš« CATCH-ALL â€” 404 Not Found
+          â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }
+
+
