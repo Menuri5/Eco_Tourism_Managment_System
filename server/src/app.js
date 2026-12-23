@@ -13,9 +13,13 @@ const reviewRoutes = require('./routes/reviewRoutes');
 const favouriteRoutes = require('./routes/favouriteRoutes');
 const guideRoutes = require('./routes/guideRoutes');
 const campaignRoutes = require('./routes/campaignRoutes');
+const conservationAlertRoutes = require('./routes/conservationAlertRoutes');
 const stayRoutes = require('./routes/stayRoutes');
 const recommendationRoutes = require('./routes/recommendationRoutes');
 const chatRoutes = require('./routes/chatRoutes');
+
+const analyticsRoutes = require('./routes/analyticsRoutes');
+const requestStats = require('./services/requestStats');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -32,6 +36,7 @@ app.use(cors({
 app.use('/api/profile/avatar', express.json({ limit: '450kb' }));
 app.use(express.json({ limit: '100kb' }));
 app.use('/api', apiLimiter);
+app.use('/api', requestStats.middleware); // feeds the System Manager dashboard
 
 app.get('/', (req, res) => {
   res.json({ message: 'EcoLanka API is running' });
@@ -51,6 +56,7 @@ app.get('/api/test-db', async (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/admin/users', adminRoutes);
+app.use('/api/admin/analytics', analyticsRoutes);
 app.use('/api/admin/reviews', reviewAdminRoutes);
 
 app.use('/api/reviews', reviewRoutes);
@@ -59,6 +65,7 @@ app.use('/api/destinations', destinationRoutes);
 app.use('/api/favourites', favouriteRoutes);
 app.use('/api/guides', guideRoutes);
 app.use('/api/campaigns', campaignRoutes);
+app.use('/api/conservation-alerts', conservationAlertRoutes);
 app.use('/api/stays', stayRoutes);
 app.use('/api/recommendations', recommendationRoutes);
 app.use('/api/chat', chatRoutes);

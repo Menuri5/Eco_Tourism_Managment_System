@@ -3,8 +3,7 @@ const { createAuthClient } = require('../config/supabaseClient');
 
 // Register
 const register = async (req, res) => {
-  const { name, email, password, country } = req.body || {};
-
+const { name, email, password, country, preferences = [] } = req.body || {};
   if (!name || !email || !password) {
     return res.status(400).json({ error: 'Name, email and password are required' });
   }
@@ -37,8 +36,16 @@ const register = async (req, res) => {
     // 2. Profile row එක (trigger එකෙන් හැදිලා ඇත්නම් upsert එකෙන් update වෙනවා)
     const { error: profileError } = await supabase
       .from('profiles')
-      .upsert([{ id: userId, name, email, country, user_type: 'tourist' }], { onConflict: 'id' });
-
+.upsert([{
+  id: userId,
+  name,
+  email,
+  country,
+  preferences: Array.isArray(preferences)
+    ? preferences.filter((p) => typeof p === 'string').map((p) => p.trim()).filter(Boolean)
+    : [],
+  user_type: 'tourist',
+}], { onConflict: 'id' });
     if (profileError) {
       return res.status(400).json({ error: profileError.message });
     }

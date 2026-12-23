@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Admin Sidebar component
  */
 import React from 'react';
@@ -13,11 +13,12 @@ import {
   HiShieldCheck, 
   HiChartBar, 
   HiArrowDownTray,
-  HiBuildingStorefront
+  HiBuildingStorefront,
+  HiBellAlert
 } from 'react-icons/hi2'; // icons used next to each menu item
 import logo from '../assets/logo-mark.png'; // the EcoLanka logo image
 
-// This component receives a "role" prop — either 'admin' or 'manager'
+// This component receives a "role" prop â€” either 'admin' or 'manager'
 // Default value is 'admin' if nothing is passed
 export default function AdminSidebar({ role = 'admin' }) {
 
@@ -39,6 +40,7 @@ export default function AdminSidebar({ role = 'admin' }) {
     { name: 'Users', path: '/admin/manage-users', icon: HiUsers },
     { name: 'Campaigns', path: '/admin/manage-campaigns', icon: HiHeart },
     { name: 'Stays & Dining', path: '/admin/manage-stays', icon: HiBuildingStorefront },
+    { name: 'Conservation Alerts', path: '/admin/conservation-alerts', icon: HiBellAlert },
     { name: 'Moderation', path: '/admin/moderation', icon: HiShieldCheck },
     { name: 'Analytics', path: '/admin/analytics', icon: HiChartBar },
     { name: 'Export', path: '/admin/export', icon: HiArrowDownTray },

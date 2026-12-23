@@ -56,13 +56,31 @@ export const placeholders = {
   hero: 'https://picsum.photos/seed/srilanka-hero/1920/800',
 
   // Campaign images - same order as campaign ids 1..6
-  campaigns: [
-    'https://picsum.photos/seed/camp1/800/500',
-    'https://picsum.photos/seed/camp2/800/500',
-    'https://picsum.photos/seed/camp3/800/500',
-    'https://picsum.photos/seed/camp4/800/500',
-    'https://picsum.photos/seed/camp5/800/500',
-    'https://picsum.photos/seed/camp6/800/500',
+    // Real Sri Lankan campaign photos
+    campaigns: [
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Sea_Turtle_in_a_Hatchery.jpg?width=1200',
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Sri_Lankan_elephant,_Udawalawe_NP.jpg?width=1200',
+    'https://commons.wikimedia.org/wiki/Special:FilePath/SriLanka_PigeonIsland_CGM_2019.jpg?width=1200',
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Negombo_Lagoon_natural_harbour.jpg?width=1200',
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Sri_Lankan_Leopard_-_Wilpattu_National_Park.jpg?width=1200',
+    'https://commons.wikimedia.org/wiki/Special:FilePath/View_of_Sinharaja_rainforest.jpg?width=1200',
+        // 7. Kumana Wetland Bird Protection
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Three_Indian_Cormorants_in_Kumana_National_Park,_Sri_Lanka.jpg?width=1200',
+
+    // 8. Hikkaduwa Reef Clean-up
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Hikkaduwa_under_water.jpg?width=1200',
+
+    // 9. Knuckles Forest Restoration
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Knuckles_range.jpg?width=1200',
+
+    // 10. Mannar Baobab
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Baobab_Tree_in_Mannar_2023-05-26-2.jpg?width=1200',
+
+    // 11. Plastic-Free Beaches
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Thiranagama_beach_-_Sri_Lanka.jpg?width=1200',
+
+    // 12. Tea Country Water Protection
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Tea_Plantation_of_Sri_Lanka.jpg?width=1200',
   ],
 };
 
