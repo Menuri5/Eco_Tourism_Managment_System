@@ -12,13 +12,14 @@ import { stays as mockStays } from '../data/stays';
 const StaysContext = createContext(null);
 
 const isHttp = (u) => typeof u === 'string' && /^https?:\/\//.test(u);
+const isValidImage = (u) => isHttp(u) || (typeof u === 'string' && u.startsWith('/images/'));
 const num = (v, fallback = 0) => (v === null || v === undefined || v === '' ? fallback : Number(v));
 const fallbackImage = (id) => placeholders.destinations[Math.abs(Number(id) - 1) % placeholders.destinations.length];
 
 // database row -> shape used by the pages
 const mapStay = (s) => {
   const image = s.image_url || fallbackImage(s.id);
-  const extra = Array.isArray(s.images) ? s.images.filter(isHttp) : [];
+  const extra = Array.isArray(s.images) ? s.images.filter(isValidImage) : [];
   return {
     id: s.id,
     name: s.name,
@@ -48,8 +49,8 @@ const toDbStay = (x) => {
   if (x.location !== undefined) out.location = x.location;
   if (x.coordinates) { out.lat = x.coordinates.lat; out.lng = x.coordinates.lng; }
   if (x.priceRange !== undefined) out.price_range = x.priceRange;
-  if (isHttp(x.image) && !placeholders.destinations.includes(x.image)) out.image_url = x.image;
-  if (Array.isArray(x.images)) out.images = x.images.filter((u) => isHttp(u) && !placeholders.destinations.includes(u));
+  if (isValidImage(x.image) && !placeholders.destinations.includes(x.image)) out.image_url = x.image;
+  if (Array.isArray(x.images)) out.images = x.images.filter((u) => isValidImage(u) && !placeholders.destinations.includes(u));
   if (x.shortDescription !== undefined) out.short_description = x.shortDescription;
   if (x.description !== undefined) out.description = x.description;
   if (x.amenities !== undefined) out.amenities = x.amenities;
@@ -139,3 +140,4 @@ export function useStays() {
 }
 
 export default StaysContext;
+
