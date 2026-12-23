@@ -1,4 +1,4 @@
-/**
+﻿/**
  * GlobalDataContext - Shared state for Destinations, Categories, Guides, and Campaigns.
  * Data is loaded from the EcoLanka API (Supabase). The built-in mock data is only a
  * fallback that is shown while loading, or if the API cannot be reached.
@@ -15,7 +15,7 @@ import { campaigns as mockCampaigns } from '../data/campaigns';
 
 const GlobalDataContext = createContext(null);
 
-// ─── Helpers: database row -> shape used by the existing pages ───
+// ÔöÇÔöÇÔöÇ Helpers: database row -> shape used by the existing pages ÔöÇÔöÇÔöÇ
 const pickPlaceholder = (list, id) => list[Math.abs(Number(id) - 1) % list.length];
 const isHttp = (u) => typeof u === 'string' && /^https?:\/\//.test(u);
 const num = (v, fallback = 0) => (v === null || v === undefined || v === '' ? fallback : Number(v));
@@ -74,35 +74,78 @@ const mapGuide = (g) => ({
 const daysLeftFrom = (endDate) =>
   endDate ? Math.max(0, Math.ceil((new Date(endDate) - Date.now()) / 86400000)) : 0;
 
-const mapCampaign = (c) => ({
-  id: c.id,
-  title: c.title,
-  slug: c.slug,
-  image: c.image_url || pickPlaceholder(placeholders.campaigns, c.id),
-  description: c.description,
-  shortDescription: c.short_description || undefined,
-  location: c.location || undefined,
-  goal: num(c.goal),
-  raised: num(c.raised),
-  donors: num(c.donors),
-  daysLeft: daysLeftFrom(c.end_date),
-  category: c.category,
-  organizer: c.organizer,
-  isActive: !!c.is_active,
-  updates: c.updates || [],
-  projectLead: c.project_lead || undefined,
-  milestones: c.milestones || undefined,
-  onTheGroundImages: c.on_the_ground_images || undefined,
-});
 
-// ─── Helpers: page shape -> database fields (only what was provided) ───
+const mapCampaign = (c) => {
+  const mockCampaign = mockCampaigns.find(
+    (m) =>
+      Number(m.id) === Number(c.id) ||
+      (m.slug && m.slug === c.slug)
+  );
+
+  const dbGallery = Array.isArray(c.on_the_ground_images)
+    ? c.on_the_ground_images
+    : [];
+
+  const mockGallery = Array.isArray(mockCampaign?.onTheGroundImages)
+    ? mockCampaign.onTheGroundImages
+    : [];
+
+  const galleryImages = [
+    ...new Set(
+      [...dbGallery, ...mockGallery].filter(
+        (url) =>
+          isHttp(url) &&
+          !url.includes('picsum.photos') &&
+          !url.includes('bing.com/aclick')
+      )
+    ),
+  ];
+
+  const mainImage =
+    mockCampaign?.image ||
+    (isHttp(c.image_url) &&
+    !c.image_url.includes('bing.com/aclick')
+      ? c.image_url
+      : pickPlaceholder(placeholders.campaigns, c.id));
+
+  return {
+    id: c.id,
+    title: c.title,
+    slug: c.slug,
+    image: mainImage,
+    images: galleryImages,
+    description: c.description,
+    shortDescription: c.short_description || mockCampaign?.shortDescription,
+    location: c.location || mockCampaign?.location,
+    goal: num(c.goal),
+    raised: num(c.raised, mockCampaign?.raised || 0),
+    donors: num(c.donors, mockCampaign?.donors || 0),
+    daysLeft: c.end_date
+      ? daysLeftFrom(c.end_date)
+      : mockCampaign?.daysLeft || 0,
+    category: c.category || mockCampaign?.category,
+    organizer: c.organizer || mockCampaign?.organizer,
+    isActive: c.is_active === undefined
+      ? !!mockCampaign?.isActive
+      : !!c.is_active,
+    updates: c.updates || mockCampaign?.updates || [],
+    projectLead: c.project_lead || mockCampaign?.projectLead,
+    milestones: c.milestones || mockCampaign?.milestones,
+    onTheGroundImages: galleryImages,
+  };
+};
+
+// â”€â”€â”€ Helpers: page shape -> database fields â”€â”€â”€
 const toDbDestination = (x, categories) => {
   const out = {};
   if (x.name !== undefined) out.name = x.name;
   const catId = x.categoryId ?? (x.category ? categories.find((c) => c.name === x.category)?.id : undefined);
   if (catId !== undefined) out.category_id = catId;
   if (x.location !== undefined) out.location = x.location;
-  if (x.coordinates) { out.lat = x.coordinates.lat; out.lng = x.coordinates.lng; }
+  if (x.coordinates) {
+    out.lat = x.coordinates.lat;
+    out.lng = x.coordinates.lng;
+  }
   if (x.price !== undefined) out.price = num(x.price);
   if (isHttp(x.image) && !placeholders.destinations.includes(x.image)) out.image_url = x.image;
   if (Array.isArray(x.images)) out.images = x.images.filter((u) => isHttp(u) && !placeholders.destinations.includes(u));
@@ -128,7 +171,10 @@ const toDbGuide = (x) => {
   return out;
 };
 
-const slugify = (s) => String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const slugify = (s) =>
+  String(s || '').toLowerCase().trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 
 const toDbCampaign = (x) => {
   const out = {};
@@ -143,26 +189,31 @@ const toDbCampaign = (x) => {
   if (x.organizer !== undefined) out.organizer = x.organizer;
   if (x.isActive !== undefined) out.is_active = !!x.isActive;
   if (x.daysLeft !== undefined) {
-    const d = new Date(); d.setDate(d.getDate() + num(x.daysLeft));
+    const d = new Date();
+    d.setDate(d.getDate() + num(x.daysLeft));
     out.end_date = d.toISOString().slice(0, 10);
   }
   return out;
 };
 
 export function GlobalDataProvider({ children }) {
-  // ─── State (starts with built-in demo data, replaced by API data) ───
   const [destinations, setDestinations] = useState(mockDestinations);
   const [categories, setCategories] = useState(mockCategories);
   const [guides, setGuides] = useState(mockGuides);
   const [campaigns, setCampaigns] = useState(mockCampaigns);
   const [loading, setLoading] = useState(true);
 
-  // Old versions cached data in localStorage; the API is the source of truth now
   useEffect(() => {
     try {
-      ['ecolanka_destinations', 'ecolanka_categories', 'ecolanka_guides', 'ecolanka_campaigns']
-        .forEach((k) => localStorage.removeItem(k));
-    } catch { /* ignore */ }
+      [
+        'ecolanka_destinations',
+        'ecolanka_categories',
+        'ecolanka_guides',
+        'ecolanka_campaigns',
+      ].forEach((k) => localStorage.removeItem(k));
+    } catch {
+      // Ignore localStorage errors
+    }
   }, []);
 
   const loadAll = useCallback(async () => {
@@ -173,6 +224,7 @@ export function GlobalDataProvider({ children }) {
         apiRequest('/guides?limit=50', { auth: false }),
         apiRequest('/campaigns?limit=50', { auth: false }),
       ]);
+
       setCategories(c.data.map(mapCategory));
       setDestinations(d.data.map(mapDestination));
       setGuides(g.data.map(mapGuide));
@@ -184,9 +236,10 @@ export function GlobalDataProvider({ children }) {
     }
   }, []);
 
-  useEffect(() => { loadAll(); }, [loadAll]);
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
 
-  // Save to the API; on failure tell the user and reload the real data
   const save = useCallback((promise) => {
     promise.catch((e) => {
       window.alert(`Could not save the change: ${e.message}`);
@@ -195,33 +248,57 @@ export function GlobalDataProvider({ children }) {
     return promise;
   }, [loadAll]);
 
-  // ─── Destinations CRUD ───
+  // â”€â”€â”€ Destinations CRUD â”€â”€â”€
   const addDestination = useCallback((newItem) => {
     const tempId = -Date.now();
     const item = { ...newItem, id: tempId, rating: 0, reviewCount: 0 };
     setDestinations((prev) => [...prev, item]);
-    save(apiRequest('/destinations', { method: 'POST', body: toDbDestination(newItem, categories) }))
+
+    save(apiRequest('/destinations', {
+      method: 'POST',
+      body: toDbDestination(newItem, categories),
+    }))
       .then((res) => {
-        const saved = mapDestination({ ...res.data, categories: categories.find((c) => c.id === res.data.category_id) });
-        setDestinations((prev) => prev.map((d) => (d.id === tempId ? { ...item, ...saved, image: item.image || saved.image } : d)));
+        const saved = mapDestination({
+          ...res.data,
+          categories: categories.find((c) => c.id === res.data.category_id),
+        });
+        setDestinations((prev) =>
+          prev.map((d) => d.id === tempId
+            ? { ...item, ...saved, image: item.image || saved.image }
+            : d)
+        );
       })
       .catch(() => {});
+
     return item;
   }, [categories, save]);
 
   const updateDestination = useCallback((id, updates) => {
-    setDestinations((prev) => prev.map((d) => (d.id === id ? { ...d, ...updates } : d)));
-    if (id > 0) save(apiRequest(`/destinations/${id}`, { method: 'PUT', body: toDbDestination(updates, categories) })).catch(() => {});
+    setDestinations((prev) =>
+      prev.map((d) => d.id === id ? { ...d, ...updates } : d)
+    );
+    if (id > 0) {
+      save(apiRequest(`/destinations/${id}`, {
+        method: 'PUT',
+        body: toDbDestination(updates, categories),
+      })).catch(() => {});
+    }
   }, [categories, save]);
 
   const deleteDestination = useCallback((id) => {
     setDestinations((prev) => prev.filter((d) => d.id !== id));
-    if (id > 0) save(apiRequest(`/destinations/${id}`, { method: 'DELETE' })).catch(() => {});
+    if (id > 0) {
+      save(apiRequest(`/destinations/${id}`, { method: 'DELETE' })).catch(() => {});
+    }
   }, [save]);
 
-  const getDestination = useCallback((id) => destinations.find((d) => d.id === Number(id)), [destinations]);
+  const getDestination = useCallback(
+    (id) => destinations.find((d) => d.id === Number(id)),
+    [destinations]
+  );
 
-  // ─── Categories CRUD (local only for now) ───
+  // â”€â”€â”€ Categories CRUD â”€â”€â”€
   const addCategory = useCallback((newItem) => {
     const id = Math.max(0, ...categories.map((c) => c.id)) + 1;
     const item = { ...newItem, id, count: 0 };
@@ -230,63 +307,125 @@ export function GlobalDataProvider({ children }) {
   }, [categories]);
 
   const updateCategory = useCallback((id, updates) => {
-    setCategories((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
+    setCategories((prev) =>
+      prev.map((c) => c.id === id ? { ...c, ...updates } : c)
+    );
   }, []);
 
   const deleteCategory = useCallback((id) => {
     setCategories((prev) => prev.filter((c) => c.id !== id));
   }, []);
 
-  // ─── Guides CRUD ───
+  // â”€â”€â”€ Guides CRUD â”€â”€â”€
   const addGuide = useCallback((newItem) => {
     const tempId = -Date.now();
     const item = { ...newItem, id: tempId, rating: 0, reviewCount: 0 };
     setGuides((prev) => [...prev, item]);
-    save(apiRequest('/guides', { method: 'POST', body: toDbGuide(newItem) }))
-      .then((res) => setGuides((prev) => prev.map((g) => (g.id === tempId ? { ...item, ...mapGuide(res.data), avatar: item.avatar || mapGuide(res.data).avatar } : g))))
+
+    save(apiRequest('/guides', {
+      method: 'POST',
+      body: toDbGuide(newItem),
+    }))
+      .then((res) => {
+        const mapped = mapGuide(res.data);
+        setGuides((prev) =>
+          prev.map((g) => g.id === tempId
+            ? { ...item, ...mapped, avatar: item.avatar || mapped.avatar }
+            : g)
+        );
+      })
       .catch(() => {});
+
     return item;
   }, [save]);
 
   const updateGuide = useCallback((id, updates) => {
-    setGuides((prev) => prev.map((g) => (g.id === id ? { ...g, ...updates } : g)));
-    if (id > 0) save(apiRequest(`/guides/${id}`, { method: 'PUT', body: toDbGuide(updates) })).catch(() => {});
+    setGuides((prev) =>
+      prev.map((g) => g.id === id ? { ...g, ...updates } : g)
+    );
+    if (id > 0) {
+      save(apiRequest(`/guides/${id}`, {
+        method: 'PUT',
+        body: toDbGuide(updates),
+      })).catch(() => {});
+    }
   }, [save]);
 
   const deleteGuide = useCallback((id) => {
     setGuides((prev) => prev.filter((g) => g.id !== id));
-    if (id > 0) save(apiRequest(`/guides/${id}`, { method: 'DELETE' })).catch(() => {});
+    if (id > 0) {
+      save(apiRequest(`/guides/${id}`, { method: 'DELETE' })).catch(() => {});
+    }
   }, [save]);
 
-  // ─── Campaigns CRUD ───
+  // â”€â”€â”€ Campaigns CRUD â”€â”€â”€
   const addCampaign = useCallback((newItem) => {
     const tempId = -Date.now();
     const item = { ...newItem, id: tempId, raised: 0, donors: 0, updates: [] };
     setCampaigns((prev) => [...prev, item]);
-    save(apiRequest('/campaigns', { method: 'POST', body: toDbCampaign(newItem) }))
-      .then((res) => setCampaigns((prev) => prev.map((c) => (c.id === tempId ? { ...item, ...mapCampaign(res.data), image: item.image || mapCampaign(res.data).image } : c))))
+
+    save(apiRequest('/campaigns', {
+      method: 'POST',
+      body: toDbCampaign(newItem),
+    }))
+      .then((res) => {
+        const mapped = mapCampaign(res.data);
+        setCampaigns((prev) =>
+          prev.map((c) => c.id === tempId
+            ? { ...item, ...mapped, image: item.image || mapped.image }
+            : c)
+        );
+      })
       .catch(() => {});
+
     return item;
   }, [save]);
 
   const updateCampaign = useCallback((id, updates) => {
-    setCampaigns((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
-    if (id > 0) save(apiRequest(`/campaigns/${id}`, { method: 'PUT', body: toDbCampaign(updates) })).catch(() => {});
+    setCampaigns((prev) =>
+      prev.map((c) => c.id === id ? { ...c, ...updates } : c)
+    );
+    if (id > 0) {
+      save(apiRequest(`/campaigns/${id}`, {
+        method: 'PUT',
+        body: toDbCampaign(updates),
+      })).catch(() => {});
+    }
   }, [save]);
 
   const deleteCampaign = useCallback((id) => {
     setCampaigns((prev) => prev.filter((c) => c.id !== id));
-    if (id > 0) save(apiRequest(`/campaigns/${id}`, { method: 'DELETE' })).catch(() => {});
+    if (id > 0) {
+      save(apiRequest(`/campaigns/${id}`, { method: 'DELETE' })).catch(() => {});
+    }
   }, [save]);
 
-  const getCampaign = useCallback((id) => campaigns.find((c) => c.id === Number(id) || c.slug === id), [campaigns]);
+  const getCampaign = useCallback(
+    (id) => campaigns.find((c) => c.id === Number(id) || c.slug === id),
+    [campaigns]
+  );
 
   const value = {
-    loading, refresh: loadAll,
-    destinations, addDestination, updateDestination, deleteDestination, getDestination,
-    categories, addCategory, updateCategory, deleteCategory,
-    guides, addGuide, updateGuide, deleteGuide,
-    campaigns, addCampaign, updateCampaign, deleteCampaign, getCampaign,
+    loading,
+    refresh: loadAll,
+    destinations,
+    addDestination,
+    updateDestination,
+    deleteDestination,
+    getDestination,
+    categories,
+    addCategory,
+    updateCategory,
+    deleteCategory,
+    guides,
+    addGuide,
+    updateGuide,
+    deleteGuide,
+    campaigns,
+    addCampaign,
+    updateCampaign,
+    deleteCampaign,
+    getCampaign,
   };
 
   return (
@@ -296,10 +435,11 @@ export function GlobalDataProvider({ children }) {
   );
 }
 
-// ─── Hooks ───
+// â”€â”€â”€ Hooks â”€â”€â”€
 export function useDestinations() {
   const context = useContext(GlobalDataContext);
   if (!context) throw new Error('useDestinations must be used within GlobalDataProvider');
+
   return {
     destinations: context.destinations,
     addDestination: context.addDestination,
@@ -314,6 +454,7 @@ export function useDestinations() {
 export function useCategories() {
   const context = useContext(GlobalDataContext);
   if (!context) throw new Error('useCategories must be used within GlobalDataProvider');
+
   return {
     categories: context.categories,
     addCategory: context.addCategory,
@@ -325,6 +466,7 @@ export function useCategories() {
 export function useGuides() {
   const context = useContext(GlobalDataContext);
   if (!context) throw new Error('useGuides must be used within GlobalDataProvider');
+
   return {
     guides: context.guides,
     addGuide: context.addGuide,
@@ -336,6 +478,7 @@ export function useGuides() {
 export function useCampaigns() {
   const context = useContext(GlobalDataContext);
   if (!context) throw new Error('useCampaigns must be used within GlobalDataProvider');
+
   return {
     campaigns: context.campaigns,
     addCampaign: context.addCampaign,
@@ -344,3 +487,4 @@ export function useCampaigns() {
     getCampaign: context.getCampaign,
   };
 }
+

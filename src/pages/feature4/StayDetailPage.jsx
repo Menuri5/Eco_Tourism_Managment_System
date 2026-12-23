@@ -1,4 +1,4 @@
-/**
+﻿/**
  * StayDetailPage
  * This page displays full details about one Stay or Dining place.
  *
@@ -767,7 +767,7 @@ export default function StayDetailPage() {
                     ───────────────────────────────── */}
 
                 <a
-                  href={`tel:${place.contact.phone.replace(/\s/g, '')}`}
+                  href={place.contact?.phone ? `tel:${place.contact.phone.replace(/\s/g, "")}` : undefined}
                   className="flex items-center gap-3 p-3 bg-green-50 rounded-lg hover:bg-green-100 transition-colors group"
                 >
 
@@ -799,7 +799,7 @@ export default function StayDetailPage() {
                     ───────────────────────────────── */}
 
                 <a
-                  href={`mailto:${place.contact.email}`}
+                  href={place.contact?.email ? `mailto:${place.contact.email}` : undefined}
                   className="flex items-center gap-3 p-3 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors group"
                 >
 
@@ -831,7 +831,7 @@ export default function StayDetailPage() {
                     ───────────────────────────────── */}
 
                 <a
-                  href={place.contact.website}
+                  href={place.contact?.website ? (/^https?:\/\//i.test(place.contact.website) ? place.contact.website : `https://${place.contact.website}`) : undefined}
 
                   // Open website in a new browser tab.
                   target="_blank"
@@ -858,7 +858,7 @@ export default function StayDetailPage() {
 
                     {/* Remove https:// from displayed website text */}
                     <p className="text-sm font-semibold text-gray-800 group-hover:text-purple-700 truncate">
-                      {place.contact.website.replace('https://', '')}
+                      {place.contact?.website?.replace(/^https?:\/\//i, '') || 'Website not available'}
                     </p>
 
                   </div>
@@ -1019,3 +1019,4 @@ export default function StayDetailPage() {
     </div>
   );
 }
+
