@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ManageStaysPage
  * This page is used by the admin to manage Stays and Dining places.
  * Admin can:
@@ -16,6 +16,7 @@ import { useStays } from '../../context/StaysContext';
 
 // Import the image picker component
 import ImagePicker from '../../components/admin/ImagePicker';
+import districts from '../../data/districts';
 
 // Import icons used in the page
 import {
@@ -38,6 +39,7 @@ const emptyForm = {
   type: '',
   category: 'stay',
   location: '',
+  district: '',
   priceRange: '$$',
   image: '',
   images: [],
@@ -150,6 +152,7 @@ export default function ManageStaysPage() {
       type: place.type || '',
       category: place.category || 'stay',
       location: place.location || '',
+      district: place.district || '',
       priceRange: place.priceRange || '$$',
       image: place.image || '',
 
@@ -249,6 +252,7 @@ export default function ManageStaysPage() {
       type: form.type,
       category: form.category,
       location: form.location,
+      district: form.district,
       priceRange: form.priceRange,
 
       // Use the entered image.
@@ -464,6 +468,10 @@ export default function ManageStaysPage() {
                 </th>
 
                 <th className="text-left px-5 py-3 font-semibold text-gray-600">
+                  District
+                </th>
+
+                <th className="text-left px-5 py-3 font-semibold text-gray-600">
                   Price
                 </th>
 
@@ -489,7 +497,7 @@ export default function ManageStaysPage() {
                 <tr>
 
                   <td
-                    colSpan={8}
+                    colSpan={9}
                     className="text-center py-12 text-gray-400"
                   >
                     No places found.
@@ -557,6 +565,11 @@ export default function ManageStaysPage() {
                       {place.location}
                     </td>
 
+
+                    {/* District */}
+                    <td className="px-5 py-3 text-gray-600">
+                      {place.district || '-'}
+                    </td>
 
                     {/* Price */}
                     <td className="px-5 py-3 text-gray-600">
@@ -806,6 +819,24 @@ export default function ManageStaysPage() {
 
                 </div>
 
+
+                {/* District */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    District *
+                  </label>
+                  <select
+                    value={form.district}
+                    onChange={(e) => handleChange('district', e.target.value)}
+                    required
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-eco-ocean"
+                  >
+                    <option value="">Select District</option>
+                    {districts.map((district) => (
+                      <option key={district} value={district}>{district}</option>
+                    ))}
+                  </select>
+                </div>
 
                 {/* Price range */}
                 <div>

@@ -8,6 +8,7 @@ import PageHeader from '../../components/PageHeader';
 import { useDestinations, useCategories } from '../../context/GlobalDataContext';
 import { HiOutlineMagnifyingGlass } from 'react-icons/hi2';
 import DestinationCard from '../../components/DestinationCard';
+import districts from '../../data/districts';
 
 export default function DestinationsPage() {
   const { destinations } = useDestinations();
@@ -22,6 +23,7 @@ export default function DestinationsPage() {
   const categoryParam = searchParams.get('category') || 'all';
   const maxPriceParam = searchParams.get('maxPrice');
   const minRatingParam = searchParams.get('minRating');
+  const districtParam = searchParams.get('district') || 'all';
 
   const selectedCategory = categories.find(
     (category) =>
@@ -36,7 +38,7 @@ export default function DestinationsPage() {
   // Reset pagination whenever filters or search settings change.
   useEffect(() => {
     setCurrentPage(1);
-  }, [categoryParam, maxPriceParam, minRatingParam, searchQuery, sortBy]);
+  }, [categoryParam, maxPriceParam, minRatingParam, districtParam, searchQuery, sortBy]);
 
   // Update category in the URL.
   const setCategoryFilter = (value) => {
@@ -51,12 +53,22 @@ export default function DestinationsPage() {
     setSearchParams(next, { replace: true });
   };
 
+  // Update district in the URL.
+  const setDistrictFilter = (value) => {
+    const next = new URLSearchParams(searchParams);
+    if (value === 'all') next.delete('district');
+    else next.set('district', value);
+    setSearchParams(next, { replace: true });
+  };
+
   // Filter destinations.
   const filteredDestinations = (destinations || [])
     .filter((dest) => {
       const matchesCategory =
         categoryFilter === 'all' ||
         String(dest.categoryId) === categoryFilter;
+
+      const matchesDistrict = districtParam === 'all' || dest.district === districtParam;
 
       const matchesSearch = (dest.name || '')
         .toLowerCase()
@@ -74,6 +86,7 @@ export default function DestinationsPage() {
 
       return (
         matchesCategory &&
+        matchesDistrict &&
         matchesSearch &&
         matchesPrice &&
         matchesRating
@@ -144,7 +157,7 @@ export default function DestinationsPage() {
             />
           </div>
 
-          <div className="flex w-full md:w-auto gap-4">
+          <div className="flex w-full md:w-auto gap-4 flex-wrap">
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
@@ -156,6 +169,17 @@ export default function DestinationsPage() {
                 <option key={cat.id} value={cat.id}>
                   {cat.name}
                 </option>
+              ))}
+            </select>
+
+            <select
+              value={districtParam}
+              onChange={(e) => setDistrictFilter(e.target.value)}
+              className="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-eco-ocean"
+            >
+              <option value="all">All Districts</option>
+              {districts.map((district) => (
+                <option key={district} value={district}>{district}</option>
               ))}
             </select>
 
@@ -233,3 +257,4 @@ export default function DestinationsPage() {
     </>
   );
 }
+

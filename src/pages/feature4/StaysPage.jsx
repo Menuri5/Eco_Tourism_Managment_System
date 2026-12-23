@@ -9,6 +9,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useStays } from '../../context/StaysContext';
 import StayCard from '../../components/StayCard';
 import SearchBar from '../../components/SearchBar';
+import districts from '../../data/districts';
 
 export default function StaysPage() {
   const { stays } = useStays();
@@ -21,6 +22,7 @@ export default function StaysPage() {
   const typeParam = searchParams.get('type') || 'all';
   const priceParam = Number(searchParams.get('price')) || 0;
   const minRating = Number(searchParams.get('minRating')) || 0;
+  const districtParam = searchParams.get('district') || 'all';
 
   // Update category filter in URL.
   const setActiveFilter = (value) => {
@@ -35,6 +37,14 @@ export default function StaysPage() {
     setSearchParams(next, { replace: true });
   };
 
+  // Update district filter in URL.
+  const setDistrictFilter = (value) => {
+    const next = new URLSearchParams(searchParams);
+    if (value === 'all') next.delete('district');
+    else next.set('district', value);
+    setSearchParams(next, { replace: true });
+  };
+
   // Filter places.
   const filteredPlaces = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -44,6 +54,10 @@ export default function StaysPage() {
       const matchesCategory =
         typeParam === 'all' ||
         place.category === typeParam;
+
+      // District filter.
+      const matchesDistrict =
+        districtParam === 'all' || place.district === districtParam;
 
       // Price filter: $ = 1, $$ = 2, $$$ = 3, $$$$ = 4.
       const priceTier = (place.priceRange || '').trim().length;
@@ -66,12 +80,13 @@ export default function StaysPage() {
 
       return (
         matchesCategory &&
+        matchesDistrict &&
         matchesPrice &&
         matchesRating &&
         matchesSearch
       );
     });
-  }, [stays, typeParam, priceParam, minRating, searchQuery]);
+  }, [stays, typeParam, priceParam, minRating, districtParam, searchQuery]);
 
   // Filter tabs.
   const filterTabs = [
@@ -148,6 +163,22 @@ export default function StaysPage() {
         ))}
       </div>
 
+      {/* District Filter */}
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        <label htmlFor="stay-district-filter" className="text-sm font-medium text-gray-700">District:</label>
+        <select
+          id="stay-district-filter"
+          value={districtParam}
+          onChange={(e) => setDistrictFilter(e.target.value)}
+          className="border border-gray-300 rounded-lg px-4 py-2 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-eco-ocean"
+        >
+          <option value="all">All Districts</option>
+          {districts.map((district) => (
+            <option key={district} value={district}>{district}</option>
+          ))}
+        </select>
+      </div>
+
       {/* Results */}
       {filteredPlaces.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -190,3 +221,5 @@ export default function StaysPage() {
     </div>
   );
 }
+
+

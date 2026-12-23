@@ -42,6 +42,7 @@ const mapDestination = (d) => {
     category: d.categories?.name || '',
     categoryId: d.category_id,
     location: d.location,
+    district: d.district || '',
     coordinates: { lat: num(d.lat), lng: num(d.lng) },
     rating: num(d.rating),
     reviewCount: num(d.review_count),
@@ -142,6 +143,7 @@ const toDbDestination = (x, categories) => {
   const catId = x.categoryId ?? (x.category ? categories.find((c) => c.name === x.category)?.id : undefined);
   if (catId !== undefined) out.category_id = catId;
   if (x.location !== undefined) out.location = x.location;
+  if (x.district !== undefined) out.district = x.district || null;
   if (x.coordinates) {
     out.lat = x.coordinates.lat;
     out.lng = x.coordinates.lng;
@@ -216,21 +218,41 @@ export function GlobalDataProvider({ children }) {
     }
   }, []);
 
+  
   const loadAll = useCallback(async () => {
     try {
       const [c, d, g, ca] = await Promise.all([
         apiRequest('/categories', { auth: false }),
-        apiRequest('/destinations?limit=50', { auth: false }),
+        apiRequest('/destinations?limit=50&page=1', { auth: false }),
         apiRequest('/guides?limit=50', { auth: false }),
         apiRequest('/campaigns?limit=50', { auth: false }),
       ]);
 
+      // Load all destination pages (API limit is 50 per page).
+      const remainingPages = await Promise.all(
+        Array.from(
+          { length: Math.max(0, (d.totalPages || 1) - 1) },
+          (_, index) =>
+            apiRequest(`/destinations?limit=50&page=${index + 2}`, {
+              auth: false,
+            })
+        )
+      );
+
+      const allDestinations = [
+        ...d.data,
+        ...remainingPages.flatMap((page) => page.data || []),
+      ];
+
       setCategories(c.data.map(mapCategory));
-      setDestinations(d.data.map(mapDestination));
+      setDestinations(allDestinations.map(mapDestination));
       setGuides(g.data.map(mapGuide));
       setCampaigns(ca.data.map(mapCampaign));
     } catch (e) {
-      console.warn('EcoLanka API unavailable, showing built-in demo data:', e.message);
+      console.warn(
+        'EcoLanka API unavailable, showing built-in demo data:',
+        e.message
+      );
     } finally {
       setLoading(false);
     }
@@ -487,4 +509,7 @@ export function useCampaigns() {
     getCampaign: context.getCampaign,
   };
 }
+
+
+
 
