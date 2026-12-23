@@ -26,6 +26,7 @@ const mapStay = (s) => {
     type: s.type || '',
     category: s.category,
     location: s.location || '',
+    district: s.district || '',
     coordinates: { lat: num(s.lat, 7.8731), lng: num(s.lng, 80.7718) },
     rating: num(s.rating),
     reviewCount: num(s.review_count),
@@ -47,6 +48,7 @@ const toDbStay = (x) => {
   if (x.type !== undefined) out.type = x.type;
   if (x.category !== undefined) out.category = x.category;
   if (x.location !== undefined) out.location = x.location;
+  if (x.district !== undefined) out.district = x.district || null;
   if (x.coordinates) { out.lat = x.coordinates.lat; out.lng = x.coordinates.lng; }
   if (x.priceRange !== undefined) out.price_range = x.priceRange;
   if (isValidImage(x.image) && !placeholders.destinations.includes(x.image)) out.image_url = x.image;
@@ -140,4 +142,5 @@ export function useStays() {
 }
 
 export default StaysContext;
+
 

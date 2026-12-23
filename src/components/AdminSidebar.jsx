@@ -14,7 +14,8 @@ import {
   HiChartBar, 
   HiArrowDownTray,
   HiBuildingStorefront,
-  HiBellAlert
+  HiBellAlert,
+  HiClipboardDocumentList
 } from 'react-icons/hi2'; // icons used next to each menu item
 import logo from '../assets/logo-mark.png'; // the EcoLanka logo image
 
@@ -31,6 +32,7 @@ export default function AdminSidebar({ role = 'admin' }) {
     { name: 'Integrations', path: '/manager/integrations', icon: HiMap },
     { name: 'Settings', path: '/manager/settings', icon: HiTag },
     { name: 'Analytics', path: '/manager/analytics', icon: HiChartBar },
+    { name: 'Requests', path: '/manager/requests', icon: HiClipboardDocumentList },
   ] : [
     // ---- Admin menu (full list) ----
     { name: 'Dashboard', path: '/admin/dashboard', icon: HiChartPie },
@@ -41,6 +43,7 @@ export default function AdminSidebar({ role = 'admin' }) {
     { name: 'Campaigns', path: '/admin/manage-campaigns', icon: HiHeart },
     { name: 'Stays & Dining', path: '/admin/manage-stays', icon: HiBuildingStorefront },
     { name: 'Conservation Alerts', path: '/admin/conservation-alerts', icon: HiBellAlert },
+    { name: 'Requests', path: '/admin/requests', icon: HiClipboardDocumentList },
     { name: 'Moderation', path: '/admin/moderation', icon: HiShieldCheck },
     { name: 'Analytics', path: '/admin/analytics', icon: HiChartBar },
     { name: 'Export', path: '/admin/export', icon: HiArrowDownTray },
@@ -96,3 +99,4 @@ export default function AdminSidebar({ role = 'admin' }) {
     </div>
   );
 }
+

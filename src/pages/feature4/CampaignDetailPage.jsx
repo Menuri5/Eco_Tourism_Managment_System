@@ -1,4 +1,4 @@
-
+﻿
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useCampaigns } from '../../context/GlobalDataContext';
@@ -284,6 +284,43 @@ export default function CampaignDetailPage() {
 
           </div>
 
+          {/* CAMPAIGN REQUEST ACTIONS */}
+          <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+            <h3 className="text-xl font-bold text-green-900 mb-2">
+              Get Involved
+            </h3>
+            <p className="text-sm text-gray-500 mb-5">
+              Support this campaign by volunteering or submitting a donation request.
+            </p>
+
+            <div className="flex flex-col gap-3">
+              <Link
+                to="/volunteer-registration"
+                className="flex items-center justify-center w-full bg-[#164b35] hover:bg-green-800 text-white font-semibold py-3 rounded-xl transition-colors"
+              >
+                Volunteer Registration
+              </Link>
+
+              <Link
+                to="/donation-request"
+                className="flex items-center justify-center w-full border border-green-700 text-green-800 hover:bg-green-50 font-semibold py-3 rounded-xl transition-colors"
+              >
+                Donation Request
+              </Link>
+
+              <Link
+                to="/my-requests"
+                className="text-center text-sm text-eco-ocean hover:underline font-medium py-2"
+              >
+                View My Requests
+              </Link>
+            </div>
+
+            <p className="text-xs text-gray-400 mt-3">
+              Donation requests are pledges only. No payment is processed.
+            </p>
+          </div>
+
           {/* PROJECT LEAD */}
           <div className="bg-[#f7f5f0] p-7 rounded-2xl border border-gray-100 text-center">
 
@@ -347,3 +384,4 @@ export default function CampaignDetailPage() {
     </div>
   );
 }
+
