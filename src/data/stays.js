@@ -1,4 +1,4 @@
-import { placeholders } from '../assets/placeholder';
+﻿import { placeholders } from '../assets/placeholder';
 
 /**
  * Mock data for Stays & Dining places in Sri Lanka.
@@ -11,6 +11,7 @@ export const stays = [
     type: 'Eco Lodge',
     category: 'stay',
     location: 'Yala, Southern Province',
+    district: 'Hambantota',
     coordinates: { lat: 6.2895, lng: 81.4075 },
     rating: 4.7,
     reviewCount: 186,
@@ -43,6 +44,7 @@ export const stays = [
     type: 'Boutique Hotel',
     category: 'stay',
     location: 'Kandy, Central Province',
+    district: 'Kandy',
     coordinates: { lat: 7.2731, lng: 80.6478 },
     rating: 4.8,
     reviewCount: 214,
@@ -73,6 +75,7 @@ export const stays = [
     type: 'Fine Dining Restaurant',
     category: 'dining',
     location: 'Colombo, Western Province',
+    district: 'Colombo',
     coordinates: { lat: 6.9344, lng: 79.8428 },
     rating: 4.6,
     reviewCount: 892,
@@ -104,6 +107,7 @@ export const stays = [
     type: 'Eco Resort',
     category: 'stay',
     location: 'Trincomalee, Eastern Province',
+    district: 'Trincomalee',
     coordinates: { lat: 8.5995, lng: 81.2227 },
     rating: 4.5,
     reviewCount: 143,
@@ -134,6 +138,7 @@ export const stays = [
     type: 'Local Eatery',
     category: 'dining',
     location: 'Various Locations, Island-wide',
+    district: null,
     coordinates: { lat: 6.9271, lng: 79.8612 },
     rating: 4.3,
     reviewCount: 567,
@@ -163,6 +168,7 @@ export const stays = [
     type: 'Eco Resort',
     category: 'stay',
     location: 'Ella, Uva Province',
+    district: 'Badulla',
     coordinates: { lat: 6.8637, lng: 81.0468 },
     rating: 4.6,
     reviewCount: 321,
@@ -193,6 +199,7 @@ export const stays = [
     type: 'Seafood Restaurant',
     category: 'dining',
     location: 'Colombo, Western Province',
+    district: 'Colombo',
     coordinates: { lat: 6.9117, lng: 79.8487 },
     rating: 4.5,
     reviewCount: 234,
@@ -222,6 +229,7 @@ export const stays = [
     type: 'Glamping Lodge',
     category: 'stay',
     location: 'Yala, Southern Province',
+    district: 'Hambantota',
     coordinates: { lat: 6.2654, lng: 81.3987 },
     rating: 4.9,
     reviewCount: 98,
@@ -250,3 +258,5 @@ export const stays = [
 ];
 
 export default stays;
+
+

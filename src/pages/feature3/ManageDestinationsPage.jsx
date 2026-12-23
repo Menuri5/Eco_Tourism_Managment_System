@@ -1,10 +1,11 @@
-/**
+﻿/**
  * ManageDestinationsPage - Admin component for creating, editing, and deleting destinations.
  */
 import React, { useState } from 'react';
 import { useDestinations } from '../../context/GlobalDataContext';
 import { HiOutlinePencilSquare, HiOutlineTrash, HiPlus, HiXMark } from 'react-icons/hi2';
 import ImagePicker from '../../components/admin/ImagePicker';
+import districts from '../../data/districts';
 
 export default function ManageDestinationsPage() {
   // 1. Fetch destination management hooks and context data
@@ -16,7 +17,7 @@ export default function ManageDestinationsPage() {
   
   // 3. Initial state template for destination form fields
   const initialFormState = { 
-    name: '', category: '', location: '', price: 0, 
+    name: '', category: '', location: '', district: '', price: 0, 
     image: '', images: [], description: '', highlights: ''
   };
   const [formData, setFormData] = useState(initialFormState);
@@ -39,6 +40,7 @@ export default function ManageDestinationsPage() {
       name: dest.name || '',
       category: dest.category || '',
       location: dest.location || '',
+      district: dest.district || '',
       price: dest.price || 0,
       image: dest.image || '',
       images: Array.isArray(dest.images) ? [...dest.images] : [],
@@ -110,6 +112,7 @@ export default function ManageDestinationsPage() {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Destination</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Category</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Location</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">District</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Price</th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
               </tr>
@@ -123,6 +126,7 @@ export default function ManageDestinationsPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{dest.category}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{dest.location}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{dest.district || '-'}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-eco-ocean">${dest.price}</td>
                   {/* Action Buttons to Edit or Delete */}
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
@@ -168,6 +172,16 @@ export default function ManageDestinationsPage() {
                   <div className="col-span-2 sm:col-span-1">
                     <label className="block text-sm font-medium text-gray-700">Location</label>
                     <input type="text" required value={formData.location} onChange={(e) => setFormData({...formData, location: e.target.value})} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm" />
+                  </div>
+                  {/* District Field */}
+                  <div className="col-span-2 sm:col-span-1">
+                    <label className="block text-sm font-medium text-gray-700">District</label>
+                    <select value={formData.district} onChange={(e) => setFormData({...formData, district: e.target.value})} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm">
+                      <option value="">Select District</option>
+                      {districts.map((district) => (
+                        <option key={district} value={district}>{district}</option>
+                      ))}
+                    </select>
                   </div>
                   {/* Price Field */}
                   <div className="col-span-2 sm:col-span-1">
