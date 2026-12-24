@@ -1,13 +1,4 @@
-
-/**
- * ManagerAnalyticsPage.jsx
- * Manager page for viewing system usage analytics and API statistics.
- */
-
-import React from 'react';
-
-// Import chart components from Recharts.
-// These components are used to display analytics data as charts.
+﻿import React from 'react';
 import {
   LineChart,
   Line,
@@ -17,313 +8,190 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer
+  ResponsiveContainer,
 } from 'recharts';
-
-// Import analytics data from the local data file.
-import analytics from '../../data/analytics';
-
-// Import the reusable StatCard component.
 import StatCard from '../../components/StatCard';
+import DataState from '../../components/DataState';
+import useApiData from '../../hooks/useApiData';
+import {
+  HiOutlineChartBar,
+  HiOutlineClock,
+  HiOutlineExclamationTriangle,
+  HiOutlineServer,
+  HiOutlineSignal,
+} from 'react-icons/hi2';
 
-// Import the chart icon used inside the statistic cards.
-import { HiOutlineChartBar } from 'react-icons/hi2';
-
-// ManagerAnalyticsPage component.
-// This page displays system usage and API statistics.
 const ManagerAnalyticsPage = () => {
+  const { data, loading, error, reload } = useApiData('/admin/analytics/system');
 
-  // Get API call volume and daily active user data
-  // from the analytics data.
-  const { apiCallVolume, dailyActiveUsers } = analytics;
+  if (loading || error || !data) {
+    return (
+      <DataState
+        loading={loading}
+        error={error || (!data ? 'No data' : '')}
+        onRetry={reload}
+      />
+    );
+  }
+
+  const healthyServices = data.services.filter(
+    (service) => service.status === 'healthy'
+  ).length;
+
+  const icon = <HiOutlineChartBar className="w-6 h-6 text-eco-ocean" />;
 
   return (
-
-    // Main page container.
     <div className="p-6 bg-gray-50 min-h-screen">
+      <div className="flex justify-between items-center mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-800">
+            Usage Analytics
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Live system usage and API performance
+          </p>
+        </div>
 
-      {/* Page title */}
-      <h1 className="text-2xl font-bold text-gray-800 mb-6">
-        Usage Analytics
-      </h1>
-
-      {/* Statistics cards section */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-
-        {/* Displays the total number of API calls */}
-        <StatCard
-          title="Total API Calls"
-          value="1.2M"
-          icon={<HiOutlineChartBar className="w-6 h-6 text-eco-ocean" />}
-        />
-
-        {/* Displays the highest number of users connected at the same time */}
-        <StatCard
-          title="Peak Concurrent"
-          value="1,452"
-          icon={<HiOutlineChartBar className="w-6 h-6 text-eco-ocean" />}
-        />
-
-        {/* Displays the average user session duration */}
-        <StatCard
-          title="Avg Session"
-          value="12m 4s"
-          icon={<HiOutlineChartBar className="w-6 h-6 text-eco-ocean" />}
-        />
-
-        {/* Displays the total bandwidth used by the system */}
-        <StatCard
-          title="Bandwidth Used"
-          value="458 GB"
-          icon={<HiOutlineChartBar className="w-6 h-6 text-eco-ocean" />}
-        />
-
+        <button
+          type="button"
+          onClick={reload}
+          className="border border-gray-300 rounded-md px-3 py-1.5 text-sm bg-white hover:bg-gray-50"
+        >
+          Refresh
+        </button>
       </div>
 
-      {/* Charts section */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <StatCard
+          title="Total API Calls"
+          value={data.totalCalls.toLocaleString()}
+          icon={icon}
+        />
+        <StatCard
+          title="Average Response"
+          value={`${data.avgResponseMs}ms`}
+          icon={<HiOutlineClock className="w-6 h-6 text-eco-ocean" />}
+        />
+        <StatCard
+          title="Error Rate"
+          value={`${data.errorRate}%`}
+          icon={<HiOutlineExclamationTriangle className="w-6 h-6 text-eco-sunset" />}
+        />
+        <StatCard
+          title="Healthy Services"
+          value={`${healthyServices}/${data.services.length}`}
+          icon={<HiOutlineServer className="w-6 h-6 text-eco-forest" />}
+        />
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-
-        {/* API call volume chart card */}
         <div className="bg-white p-6 rounded-xl shadow-md">
-
-          {/* Chart title */}
           <h2 className="text-lg font-semibold mb-4 text-gray-800">
-            API Call Volume (24h)
+            API Call Volume (Last 12 Hours)
           </h2>
 
-          {/* Chart container */}
           <div className="h-72">
-
-            {/* Makes the chart responsive to the screen size */}
             <ResponsiveContainer width="100%" height="100%">
-
-              {/* Line chart for API call volume */}
-              <LineChart data={apiCallVolume}>
-
-                {/* Adds grid lines to the chart */}
+              <LineChart data={data.hourly}>
                 <CartesianGrid strokeDasharray="3 3" />
-
-                {/* Displays time values on the X-axis */}
-                <XAxis dataKey="time" />
-
-                {/* Displays the number of API calls on the Y-axis */}
-                <YAxis />
-
-                {/* Shows data values when hovering over the chart */}
+                <XAxis dataKey="hour" />
+                <YAxis allowDecimals={false} />
                 <Tooltip />
-
-                {/* Displays the API call volume as a line */}
                 <Line
                   type="monotone"
                   dataKey="calls"
+                  name="API Calls"
                   stroke="#0E7490"
                   strokeWidth={2}
                   dot={false}
                 />
-
               </LineChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Daily active users chart card */}
         <div className="bg-white p-6 rounded-xl shadow-md">
-
-          {/* Chart title */}
           <h2 className="text-lg font-semibold mb-4 text-gray-800">
-            Daily Active Users
+            Service Health
           </h2>
 
-          {/* Chart container */}
-          <div className="h-72">
+          <div className="space-y-3">
+            {data.services.map((service) => (
+              <div
+                key={service.name}
+                className="flex justify-between items-center p-3 border border-gray-100 rounded-lg bg-gray-50"
+              >
+                <span className="font-medium text-gray-700">
+                  {service.name}
+                </span>
 
-            {/* Makes the chart responsive to the screen size */}
-            <ResponsiveContainer width="100%" height="100%">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-gray-500">
+                    {service.status === 'healthy'
+                      ? service.responseTime
+                      : service.status}
+                  </span>
 
-              {/* Bar chart for daily active users */}
-              <BarChart data={dailyActiveUsers}>
+                  <span
+                    className={`w-3 h-3 rounded-full ${
+                      service.status === 'healthy'
+                        ? 'bg-green-500'
+                        : service.status === 'not configured'
+                          ? 'bg-yellow-500'
+                          : 'bg-red-500'
+                    }`}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
 
-                {/* Adds grid lines to the chart */}
-                <CartesianGrid strokeDasharray="3 3" />
+      <div className="bg-white p-6 rounded-xl shadow-md">
+        <h2 className="text-lg font-semibold mb-4 text-gray-800">
+          Server Performance
+        </h2>
 
-                {/* Displays days on the X-axis */}
-                <XAxis dataKey="day" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div>
+            <p className="text-sm text-gray-500">Server Uptime</p>
+            <p className="text-xl font-semibold text-gray-800">
+              {Math.floor(data.uptimeSeconds / 3600)}h{' '}
+              {Math.floor((data.uptimeSeconds % 3600) / 60)}m
+            </p>
+          </div>
 
-                {/* Displays the number of users on the Y-axis */}
-                <YAxis />
+          <div>
+            <p className="text-sm text-gray-500">Memory Usage</p>
+            <p className="text-xl font-semibold text-gray-800">
+              {data.memoryMb} MB
+            </p>
+          </div>
 
-                {/* Shows data values when hovering over the chart */}
-                <Tooltip />
+          <div>
+            <p className="text-sm text-gray-500">Failed Requests</p>
+            <p className="text-xl font-semibold text-gray-800">
+              {data.errorCount.toLocaleString()}
+            </p>
+          </div>
 
-                {/* Displays the number of users as bars */}
-                <Bar
-                  dataKey="users"
-                  fill="#F59E0B"
-                />
-
-              </BarChart>
-            </ResponsiveContainer>
+          <div>
+            <p className="text-sm text-gray-500">Node.js Version</p>
+            <p className="text-xl font-semibold text-gray-800">
+              {data.nodeVersion}
+            </p>
           </div>
         </div>
 
-      </div>
-
-      {/* Top API endpoints section */}
-      <div className="bg-white p-6 rounded-xl shadow-md">
-
-        {/* Section title */}
-        <h2 className="text-lg font-semibold mb-4 text-gray-800">
-          Top Endpoints
-        </h2>
-
-        {/* Table for displaying popular API endpoints */}
-        <table className="min-w-full divide-y divide-gray-200">
-
-          {/* Table header */}
-          <thead>
-            <tr>
-
-              {/* API endpoint column */}
-              <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
-                Endpoint
-              </th>
-
-              {/* HTTP method column */}
-              <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
-                Method
-              </th>
-
-              {/* Number of API calls column */}
-              <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">
-                Calls
-              </th>
-
-              {/* Average response time column */}
-              <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">
-                Avg Latency
-              </th>
-
-            </tr>
-          </thead>
-
-          {/* Table body */}
-          <tbody className="divide-y divide-gray-200">
-
-            {/* First API endpoint record */}
-            <tr>
-
-              {/* API endpoint name */}
-              <td className="px-4 py-3 font-mono text-sm">
-                /api/destinations
-              </td>
-
-              {/* HTTP GET method */}
-              <td className="px-4 py-3">
-                <span className="text-xs font-bold text-blue-600">
-                  GET
-                </span>
-              </td>
-
-              {/* Number of calls made to the endpoint */}
-              <td className="px-4 py-3 text-right text-sm text-gray-500">
-                452,109
-              </td>
-
-              {/* Average response time */}
-              <td className="px-4 py-3 text-right text-sm text-gray-500">
-                45ms
-              </td>
-
-            </tr>
-
-            {/* Second API endpoint record */}
-            <tr>
-
-              {/* API endpoint name */}
-              <td className="px-4 py-3 font-mono text-sm">
-                /api/auth/login
-              </td>
-
-              {/* HTTP POST method */}
-              <td className="px-4 py-3">
-                <span className="text-xs font-bold text-green-600">
-                  POST
-                </span>
-              </td>
-
-              {/* Number of calls made to the endpoint */}
-              <td className="px-4 py-3 text-right text-sm text-gray-500">
-                120,442
-              </td>
-
-              {/* Average response time */}
-              <td className="px-4 py-3 text-right text-sm text-gray-500">
-                120ms
-              </td>
-
-            </tr>
-
-            {/* Third API endpoint record */}
-            <tr>
-
-              {/* API endpoint name */}
-              <td className="px-4 py-3 font-mono text-sm">
-                /api/reviews
-              </td>
-
-              {/* HTTP GET method */}
-              <td className="px-4 py-3">
-                <span className="text-xs font-bold text-blue-600">
-                  GET
-                </span>
-              </td>
-
-              {/* Number of calls made to the endpoint */}
-              <td className="px-4 py-3 text-right text-sm text-gray-500">
-                98,230
-              </td>
-
-              {/* Average response time */}
-              <td className="px-4 py-3 text-right text-sm text-gray-500">
-                35ms
-              </td>
-
-            </tr>
-
-            {/* Fourth API endpoint record */}
-            <tr>
-
-              {/* API endpoint name */}
-              <td className="px-4 py-3 font-mono text-sm">
-                /api/bookings/create
-              </td>
-
-              {/* HTTP POST method */}
-              <td className="px-4 py-3">
-                <span className="text-xs font-bold text-green-600">
-                  POST
-                </span>
-              </td>
-
-              {/* Number of calls made to the endpoint */}
-              <td className="px-4 py-3 text-right text-sm text-gray-500">
-                12,400
-              </td>
-
-              {/* Average response time */}
-              <td className="px-4 py-3 text-right text-sm text-gray-500">
-                450ms
-              </td>
-
-            </tr>
-
-          </tbody>
-        </table>
+        <p className="text-xs text-gray-400 mt-5">
+          Statistics are collected by the running server instance and reset
+          when the server restarts. On serverless hosting, each instance
+          maintains separate statistics.
+        </p>
       </div>
     </div>
   );
 };
 
-// Export the ManagerAnalyticsPage component.
-// This allows the component to be imported and used in other files.
 export default ManagerAnalyticsPage;
