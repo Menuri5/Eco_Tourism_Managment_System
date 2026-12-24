@@ -1,3 +1,4 @@
+
 /**
  * AnalyticsPage - detailed live statistics (GET /api/admin/analytics).
  */
@@ -13,6 +14,75 @@ import { HiOutlineChartBar } from 'react-icons/hi2';
 const AnalyticsPage = () => {
   const { data, loading, error, reload } = useApiData('/admin/analytics');
 
+  const exportCSV = () => {
+    if (!data) return;
+
+    const rows = [
+      ['EcoLanka Analytics Report'],
+      ['Generated At', new Date(data.generatedAt).toLocaleString()],
+      [],
+      ['Statistics', 'Value'],
+      ['Total Users', data.stats.totalUsers],
+      ['New Users (7 days)', data.stats.newUsersThisWeek],
+      ['Total Favourites', data.stats.totalFavourites],
+      ['Average Rating', data.stats.averageRating],
+      [],
+      ['Monthly Trends'],
+      ['Month', 'New Users', 'Reviews'],
+      ...data.trends.map(item => [
+        item.month,
+        item.signups,
+        item.reviews,
+      ]),
+      [],
+      ['Category Popularity'],
+      ['Category', 'Favourites', 'Reviews'],
+      ...data.categoryPopularity.map(item => [
+        item.category,
+        item.favourites,
+        item.reviews,
+      ]),
+      [],
+      ['Tourist Origins'],
+      ['Country', 'Users', 'Percentage'],
+      ...data.touristOrigins.map(item => [
+        item.country,
+        item.users,
+        `${item.percentage}%`,
+      ]),
+      [],
+      ['Users by Role'],
+      ['Role', 'Users'],
+      ...Object.entries(data.usersByRole).map(([role, users]) => [
+        role,
+        users,
+      ]),
+    ];
+
+    const csvContent = rows
+      .map(row => row.map(value => {
+        const safeValue = String(value ?? '').replace(/"/g, '""');
+        return `"${safeValue}"`;
+      }).join(','))
+      .join('\r\n');
+
+    const blob = new Blob(
+      ['\uFEFF', csvContent],
+      { type: 'text/csv;charset=utf-8;' }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = `ecolanka-analytics-${new Date().toISOString().slice(0, 10)}.csv`;
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   if (loading || error || !data) {
     return <DataState loading={loading} error={error || (!data ? 'No data' : '')} onRetry={reload} />;
   }
@@ -23,10 +93,17 @@ const AnalyticsPage = () => {
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
         <h1 className="text-2xl font-bold text-gray-800">Analytics & Reports</h1>
-        <div className="flex items-center gap-3 text-sm text-gray-500">
+        <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500">
           <span>Updated {new Date(data.generatedAt).toLocaleTimeString()}</span>
+          <button
+            type="button"
+            onClick={exportCSV}
+            className="border border-eco-ocean text-eco-ocean rounded-md px-3 py-1.5 bg-white hover:bg-eco-ocean hover:text-white transition"
+          >
+            Download CSV
+          </button>
           <button type="button" onClick={reload} className="border border-gray-300 rounded-md px-3 py-1.5 bg-white hover:bg-gray-50">
             Refresh
           </button>
