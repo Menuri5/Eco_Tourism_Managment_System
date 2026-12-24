@@ -3,7 +3,7 @@
  * The main landing page featuring hero section, featured destinations, categories, and campaigns.
  */
 // Import React so this file can use JSX
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 // Link is used for navigation buttons without reloading the page
 import { Link } from 'react-router-dom';
 import TouristMap from '../../TouristMap';
@@ -23,6 +23,7 @@ import coastal from '../../assets/coastal.jpg';
 import wildlife from '../../assets/wildlife.jpg';
 // Custom hooks that give access to shared destinations, categories and campaigns data from GlobalDataContext
 import { useDestinations, useCategories, useCampaigns } from '../../context/GlobalDataContext';
+import { apiRequest } from '../../api/api';
 
 // Soft wave used to blend one section into the next (echoes the water in the logo)
 function Wave({ fill, flip = false, className = '' }) {
@@ -44,6 +45,29 @@ export default function HomePage() {
   const { destinations } = useDestinations();
   const { categories } = useCategories();
   const { campaigns } = useCampaigns();
+
+  const [conservationAlerts, setConservationAlerts] = useState([]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadAlerts = async () => {
+      try {
+        const response = await apiRequest('/conservation-alerts', { auth: false });
+        if (isMounted) {
+          setConservationAlerts((response.data || []).filter(a => (a.title || "").toLowerCase() !== "hight" && !/^h{5,}$/i.test(a.message || "")).slice(0, 3));
+        }
+      } catch (error) {
+        console.warn('Could not load conservation alerts:', error.message);
+      }
+    };
+
+    loadAlerts();
+    return () => { isMounted = false; };
+  }, []);
+
+  const newDestinations = destinations.filter(d => !/^QA-DEST-/i.test(d.name || "")).slice(-3).reverse();
+  const latestCampaigns = campaigns.filter(c => c.isActive).slice(0, 3);
 
   // Only destinations marked as featured, limited to the first 4
   const featuredDestinations = destinations.filter(d => d.isFeatured).slice(0, 4);
@@ -145,6 +169,77 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Latest Updates */}
+      <section className="mx-auto w-full max-w-7xl px-6 py-16 lg:px-8">
+        <div className="mb-10 text-center">
+          <span className="font-bold uppercase tracking-[0.2em] text-eco-ocean">Stay connected</span>
+          <h2 className="mt-2 text-3xl font-extrabold text-eco-forest md:text-4xl">Latest Updates</h2>
+          <p className="mt-3 text-gray-600">Discover new places, conservation news and ways to make a difference.</p>
+        </div>
+
+        <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-3">
+          {/* New Destinations */}
+          <div className="rounded-3xl bg-white p-5 shadow-[0_8px_30px_rgba(28,61,31,0.08)] ring-1 ring-[#E4EFD5]">
+            <h3 className="mb-5 text-xl font-bold text-eco-forest">New Destinations</h3>
+            <div className="space-y-3">
+              {newDestinations.length > 0 ? newDestinations.map(destination => (
+                <Link key={destination.id} to={`/destinations/${destination.id}`} className="flex items-center gap-3 rounded-xl bg-[#F5F8EF] p-3 transition hover:bg-[#EAF4DE]">
+                  <img src={destination.image} alt={destination.name} className="h-[76px] w-[76px] shrink-0 rounded-xl object-cover" />
+                  <div className="min-w-0">
+                    <p className="font-bold text-eco-forest">{destination.name}</p>
+                    <p className="mt-1 text-sm text-gray-600">{destination.location || destination.district || 'Sri Lanka'}</p>
+                  </div>
+                </Link>
+              )) : <p className="text-sm text-gray-500">No destinations available yet.</p>}
+            </div>
+            <Link to="/destinations" className="mt-5 inline-block font-bold text-eco-ocean hover:underline">Explore all destinations &rarr;</Link>
+          </div>
+
+          {/* Conservation Alerts */}
+          <div className="rounded-3xl bg-white p-5 shadow-[0_8px_30px_rgba(28,61,31,0.08)] ring-1 ring-[#E4EFD5]">
+            <h3 className="mb-5 text-xl font-bold text-eco-forest">Conservation Alerts</h3>
+            <div className="space-y-3">
+              {conservationAlerts.length > 0 ? conservationAlerts.map((alert, index) => (
+                <div key={alert.id || index} className="flex items-center gap-3 rounded-xl bg-[#F5F8EF] p-3">
+                  <img src={wildlife} alt="Sri Lankan wildlife conservation" className="h-[76px] w-[76px] shrink-0 rounded-xl object-cover" />
+                  <div className="min-w-0">
+                    <span className={`mb-1 inline-block rounded-full px-2 py-1 text-xs font-bold ${alert.severity === 'critical' ? 'bg-red-100 text-red-700' : alert.severity === 'warning' ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'}`}>
+                      {alert.severity || 'Information'}
+                    </span>
+                    <p className="font-bold text-eco-forest">{alert.title || 'Conservation update'}</p>
+                    <p className="mt-1 text-sm text-gray-600">{alert.message || alert.description || ''}</p>
+                    {alert.location && <p className="mt-1 text-xs text-gray-500">{alert.location}</p>}
+                    {alert.destination_id && <Link to={`/destinations/${alert.destination_id}`} className="mt-1 inline-block text-sm font-bold text-eco-ocean hover:underline">View destination &rarr;</Link>}
+                  </div>
+                </div>
+              )) : (
+                <div className="flex items-center gap-3 rounded-xl bg-[#F5F8EF] p-3">
+                  <img src={wildlife} alt="Sri Lankan wildlife" className="h-[76px] w-[76px] shrink-0 rounded-xl object-cover" />
+                  <p className="text-sm text-gray-600">No active conservation alerts at the moment.</p>
+                </div>
+              )}
+            </div>
+            <Link to="/destinations" className="mt-5 inline-block font-bold text-eco-ocean hover:underline">Explore destinations &rarr;</Link>
+          </div>
+
+          {/* Latest Campaigns */}
+          <div className="rounded-3xl bg-white p-5 shadow-[0_8px_30px_rgba(28,61,31,0.08)] ring-1 ring-[#E4EFD5]">
+            <h3 className="mb-5 text-xl font-bold text-eco-forest">Latest Campaigns</h3>
+            <div className="space-y-3">
+              {latestCampaigns.length > 0 ? latestCampaigns.map(campaign => (
+                <Link key={campaign.id} to={`/campaigns/${campaign.id}`} className="flex items-center gap-3 rounded-xl bg-[#F5F8EF] p-3 transition hover:bg-[#EAF4DE]">
+                  <img src={campaign.image} alt={campaign.title} className="h-[76px] w-[76px] shrink-0 rounded-xl object-cover" />
+                  <div className="min-w-0">
+                    <p className="font-bold text-eco-forest">{campaign.title || campaign.name}</p>
+                    <p className="mt-1 text-sm text-gray-600">{campaign.location || campaign.category || 'EcoLanka campaign'}</p>
+                  </div>
+                </Link>
+              )) : <p className="text-sm text-gray-500">No active campaigns available.</p>}
+            </div>
+            <Link to="/campaigns" className="mt-5 inline-block font-bold text-eco-ocean hover:underline">View all campaigns &rarr;</Link>
+          </div>
+        </div>
+      </section>
       {/* Interactive Tourist Map */}
       <section className="w-full bg-[#EAF4DE]">
         <Wave fill="#FFFDF7" flip className="-mt-px" />
@@ -268,3 +363,5 @@ export default function HomePage() {
     </div>
   );
 }
+
+
