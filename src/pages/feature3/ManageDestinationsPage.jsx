@@ -2,7 +2,10 @@
  * ManageDestinationsPage - Admin component for creating, editing, and deleting destinations.
  */
 import React, { useState } from 'react';
-import { useDestinations } from '../../context/GlobalDataContext';
+import {
+  useDestinations,
+  useCategories,
+} from '../../context/GlobalDataContext';
 import { HiOutlinePencilSquare, HiOutlineTrash, HiPlus, HiXMark } from 'react-icons/hi2';
 import ImagePicker from '../../components/admin/ImagePicker';
 
@@ -11,17 +14,34 @@ export default function ManageDestinationsPage({
   onCloseAddMode,
 }) {
   // 1. Fetch destination management hooks and context data
-  const { destinations, addDestination, updateDestination, deleteDestination } = useDestinations();
+  const {
+    destinations,
+    addDestination,
+    updateDestination,
+    deleteDestination,
+    loading,
+    catalogueReady,
+    refresh,
+  } = useDestinations();
+  const { categories } = useCategories();
 
   // 2. State configuration for managing the add/edit form modal and active item ID
   const [isModalOpen, setIsModalOpen] =
     useState(initialAddOpen);
   const [editingId, setEditingId] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [formError, setFormError] = useState('');
 
   // 3. Initial state template for destination form fields
   const initialFormState = {
-    name: '', category: '', location: '', price: 0,
-    image: '', images: [], description: '', highlights: ''
+    name: '',
+    categoryId: '',
+    location: '',
+    price: 0,
+    image: '',
+    images: [],
+    description: '',
+    highlights: '',
   };
   const [formData, setFormData] = useState(initialFormState);
   const closeModal = () => {
@@ -38,6 +58,7 @@ export default function ManageDestinationsPage({
 
   // 5. Opens the modal for adding a new destination with clean/default fields
   const openAddModal = () => {
+    setFormError('');
     setEditingId(null);
     setFormData(initialFormState);
     setIsModalOpen(true);
@@ -45,14 +66,17 @@ export default function ManageDestinationsPage({
 
   // 6. Opens the modal for editing an existing destination, mapping arrays to comma-separated strings/copies
   const openEditModal = (dest) => {
+    setFormError('');
     setEditingId(dest.id);
     setFormData({
       name: dest.name || '',
-      category: dest.category || '',
+      categoryId: String(dest.categoryId ?? ''),
       location: dest.location || '',
       price: dest.price || 0,
-      image: dest.image || '',
-      images: Array.isArray(dest.images) ? [...dest.images] : [],
+      image: dest.imageUrl ?? '',
+      images: Array.isArray(dest.galleryImages)
+        ? [...dest.galleryImages]
+        : [],
       description: dest.description || '',
       highlights: Array.isArray(dest.highlights) ? dest.highlights.join(', ') : dest.highlights || ''
     });
@@ -79,32 +103,180 @@ export default function ManageDestinationsPage({
 
   // 10. Triggers the delete verification modal for a targeted destination ID
   const openDeleteModal = (id) => {
+    setFormError('');
     setDeletingId(id);
     setIsDeleteModalOpen(true);
   };
 
   // 11. Handles form submission: formats highlights and images arrays before sending payload to context
-  const handleSubmit = (e) => {
+
+
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const payload = {
-      ...formData,
-      highlights: formData.highlights.split(',').map(h => h.trim()).filter(Boolean),
-      images: formData.images.filter(Boolean)
-    };
-    if (editingId) {
-      updateDestination(editingId, payload);
-    } else {
-      addDestination(payload);
+
+    if (isSaving) return;
+
+    setFormError('');
+
+    // 1. Normalize form values
+    const name = formData.name.trim();
+    const location = formData.location.trim();
+    const description = formData.description.trim();
+    const price = Number(formData.price);
+
+    const highlights = formData.highlights
+      .split(',')
+      .map(h => h.trim())
+      .filter(Boolean);
+
+    // 2. Validate destination name
+    if (!name) {
+      setFormError('Destination name is required.');
+      return;
     }
 
-    closeModal();
+    // 3. Validate category
+    const selectedCategory = categories.find(
+      category =>
+        String(category.id) === formData.categoryId
+    );
+
+    if (!selectedCategory) {
+      setFormError('Please select a valid category.');
+      return;
+    }
+
+    // 4. Validate location
+    if (!location) {
+      setFormError('Destination location is required.');
+      return;
+    }
+
+    // 5. Validate price
+    if (
+      String(formData.price).trim() === '' ||
+      !Number.isFinite(price) ||
+      price < 0
+    ) {
+      setFormError('Please enter a valid non-negative price.');
+      return;
+    }
+
+    // 6. Validate highlights
+    if (highlights.length === 0) {
+      setFormError('Please enter at least one highlight.');
+      return;
+    }
+
+    // 7. Validate description
+    if (!description) {
+      setFormError('Destination description is required.');
+      return;
+    }
+
+    // 8. Prepare validated payload
+    const payload = {
+      ...formData,
+      name,
+      location,
+      description,
+      price,
+      categoryId: Number(selectedCategory.id),
+      category: selectedCategory.name,
+      image: String(formData.image ?? '').trim(),
+      images: formData.images
+        .map(image => String(image ?? '').trim())
+        .filter(Boolean),
+      highlights,
+    };
+
+    // 9. Save to Backend
+    try {
+      setIsSaving(true);
+
+      if (editingId) {
+        await updateDestination(editingId, payload);
+      } else {
+        await addDestination(payload);
+      }
+
+      closeModal();
+
+    } catch (error) {
+      setFormError(
+        error.message || 'Failed to save destination.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
+
+
   // 12. Executes deletion and closes confirmation dialog
-  const confirmDelete = () => {
-    if (deletingId) deleteDestination(deletingId);
-    setIsDeleteModalOpen(false);
+  const confirmDelete = async () => {
+    if (!deletingId || isSaving) return;
+
+    setFormError('');
+    setIsSaving(true);
+
+    try {
+      await deleteDestination(deletingId);
+
+      setIsDeleteModalOpen(false);
+      setDeletingId(null);
+    } catch (error) {
+      setFormError(
+        error.message || 'Failed to delete destination.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
+
+
+
+  if (loading) {
+    return (
+      <div className="p-6 text-center">
+        <div className="animate-spin rounded-full h-10 w-10 border-4 border-gray-200 border-t-eco-ocean mx-auto mb-4"></div>
+
+        <p className="text-gray-600">
+          Loading destinations...
+        </p>
+      </div>
+    );
+  }
+
+  if (!catalogueReady) {
+    return (
+      <div className="p-6">
+        <h1 className="text-2xl font-bold text-gray-800 mb-6">
+          Manage Destinations
+        </h1>
+
+        <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
+          <h2 className="text-lg font-semibold text-red-700">
+            Destination Data Unavailable
+          </h2>
+
+          <p className="text-gray-600 mt-2">
+            Unable to confirm live destination and category data.
+            Adding, editing and deleting destinations are temporarily disabled.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => refresh()}
+            className="mt-4 px-5 py-2 rounded-lg bg-eco-ocean text-white hover:bg-cyan-800"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
@@ -159,26 +331,66 @@ export default function ManageDestinationsPage({
       {isModalOpen && (
         <div className="fixed inset-0 z-50 overflow-y-auto pt-10">
           <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
-            <div className="fixed inset-0 transition-opacity" onClick={closeModal}>
+            <div className="fixed inset-0 transition-opacity" onClick={() => {
+              if (!isSaving) closeModal();
+            }}>
               <div className="absolute inset-0 bg-gray-900 opacity-75"></div>
             </div>
             <div className="relative inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-3xl sm:w-full">
               <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
                 <div className="flex justify-between items-center mb-5">
                   <h3 className="text-lg font-medium text-gray-900">{editingId ? 'Edit Destination' : 'Add Destination'}</h3>
-                  <button onClick={closeModal} className="text-gray-400 hover:text-gray-500"><HiXMark className="h-6 w-6" /></button>
+                  <button onClick={closeModal} disabled={isSaving} className="text-gray-400 hover:text-gray-500"><HiXMark className="h-6 w-6" /></button>
                 </div>
+                {formError && (
+                  <div
+                    role="alert"
+                    className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                  >
+                    {formError}
+                  </div>
+                )}
                 <form onSubmit={handleSubmit} className="space-y-4 grid grid-cols-2 gap-4">
                   {/* Destination Name */}
                   <div className="col-span-2 sm:col-span-1">
                     <label className="block text-sm font-medium text-gray-700">Name</label>
                     <input type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm" />
                   </div>
+
                   {/* Category Field */}
                   <div className="col-span-2 sm:col-span-1">
-                    <label className="block text-sm font-medium text-gray-700">Category</label>
-                    <input type="text" required value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm" />
+                    <label
+                      htmlFor="destination-category"
+                      className="block text-sm font-medium text-gray-700"
+                    >
+                      Category
+                    </label>
+
+                    <select
+                      id="destination-category"
+                      required
+                      value={formData.categoryId}
+                      onChange={(e) =>
+                        setFormData(prev => ({
+                          ...prev,
+                          categoryId: e.target.value,
+                        }))
+                      }
+                      className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm"
+                    >
+                      <option value="">Select Category</option>
+
+                      {(categories || []).map(category => (
+                        <option
+                          key={category.id}
+                          value={String(category.id)}
+                        >
+                          {category.name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
+
                   {/* Location Field */}
                   <div className="col-span-2 sm:col-span-1">
                     <label className="block text-sm font-medium text-gray-700">Location</label>
@@ -187,7 +399,22 @@ export default function ManageDestinationsPage({
                   {/* Price Field */}
                   <div className="col-span-2 sm:col-span-1">
                     <label className="block text-sm font-medium text-gray-700">Price ($)</label>
-                    <input type="number" required value={formData.price} onChange={(e) => setFormData({ ...formData, price: Number(e.target.value) })} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm" />
+
+                    <input
+                      type="number"
+                      required
+                      min="0"
+                      step="0.01"
+                      value={formData.price}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          price: e.target.value,
+                        })
+                      }
+                      className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm"
+                    />
+
                   </div>
                   {/* Primary Thumbnail Image Picker */}
                   <div className="col-span-2">
@@ -230,10 +457,20 @@ export default function ManageDestinationsPage({
                   </div>
                   {/* Form Action Buttons */}
                   <div className="col-span-2 sm:flex sm:flex-row-reverse mt-4">
-                    <button type="submit" className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-eco-ocean text-base font-medium text-white hover:bg-cyan-800 focus:outline-none sm:ml-3 sm:w-auto sm:text-sm">
-                      {editingId ? 'Save Changes' : 'Add Destination'}
+
+                    <button
+                      type="submit"
+                      disabled={isSaving}
+                      className="px-4 py-2 bg-eco-ocean text-white rounded-lg hover:bg-cyan-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {isSaving
+                        ? 'Saving...'
+                        : editingId
+                          ? 'Update Destination'
+                          : 'Add Destination'}
                     </button>
-                    <button type="button" onClick={closeModal} className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+
+                    <button type="button" onClick={closeModal} disabled={isSaving} className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
                       Cancel
                     </button>
                   </div>
@@ -248,7 +485,14 @@ export default function ManageDestinationsPage({
       {isDeleteModalOpen && (
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
-            <div className="fixed inset-0 transition-opacity" onClick={() => setIsDeleteModalOpen(false)}>
+            <div
+              className="fixed inset-0 transition-opacity"
+              onClick={() => {
+                if (!isSaving) {
+                  setIsDeleteModalOpen(false);
+                }
+              }}
+            >
               <div className="absolute inset-0 bg-gray-900 opacity-75"></div>
             </div>
             <div className="relative inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
@@ -260,12 +504,27 @@ export default function ManageDestinationsPage({
                   <h3 className="text-lg leading-6 font-medium text-gray-900">Delete Destination</h3>
                   <div className="mt-2">
                     <p className="text-sm text-gray-500">Are you sure you want to delete this destination?</p>
+                    {formError && (
+                      <p
+                        role="alert"
+                        className="mt-3 text-sm text-red-600"
+                      >
+                        {formError}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
               <div className="mt-5 sm:mt-6 sm:flex sm:flex-row-reverse">
-                <button type="button" onClick={confirmDelete} className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none sm:ml-3 sm:w-auto sm:text-sm">Delete</button>
-                <button type="button" onClick={() => setIsDeleteModalOpen(false)} className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:mt-0 sm:w-auto sm:text-sm">Cancel</button>
+                <button
+                  type="button"
+                  onClick={confirmDelete}
+                  disabled={isSaving}
+                  className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed sm:ml-3 sm:w-auto sm:text-sm"
+                >
+                  {isSaving ? 'Deleting...' : 'Delete'}
+                </button>
+                <button type="button" onClick={() => setIsDeleteModalOpen(false)} disabled={isSaving} className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:mt-0 sm:w-auto sm:text-sm">Cancel</button>
               </div>
             </div>
           </div>
