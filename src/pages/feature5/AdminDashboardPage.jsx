@@ -88,7 +88,7 @@ const AdminDashboardPage = () => {
   };
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
+    <div className="p-3 sm:p-6 bg-gray-50 min-h-screen">
 
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
