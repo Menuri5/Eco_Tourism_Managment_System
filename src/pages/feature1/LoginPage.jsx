@@ -1,4 +1,4 @@
-﻿/**
+/**
  * LoginPage component for the EcoLanka project.
  * Handles user authentication with form validation and mock social login options.
  */
@@ -15,6 +15,7 @@ import logoFull from '../../assets/logo-full.png';
 export default function LoginPage() {
   // Stores what the user types in the email field
   const [email, setEmail] = useState('');
+  const [showEmailSuggestions, setShowEmailSuggestions] = useState(false);
   // Stores what the user types in the password field
   const [password, setPassword] = useState('');
   // Error message to show when login fails (empty = no error)
@@ -86,18 +87,47 @@ export default function LoginPage() {
               <label htmlFor="email" className="block text-sm font-medium text-gray-700">
                 Email address
               </label>
-              <div className="mt-1">
-                {/* Controlled input: value comes from the email state and updates it on every key press */}
+              <div className="mt-1 relative">
                 <input
                   id="email"
                   name="email"
                   type="email"
-                  autoComplete="username"
+                  autoComplete="off"
                   required
                   value={email}
+                  onFocus={() => setShowEmailSuggestions(true)}
+                  onBlur={() => setTimeout(() => setShowEmailSuggestions(false), 150)}
                   onChange={(e) => setEmail(e.target.value)}
                   className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm"
                 />
+
+                {showEmailSuggestions && (
+                  <div className="absolute z-50 mt-2 w-full overflow-hidden rounded-2xl border border-emerald-900/70 bg-gradient-to-br from-[#17251e] via-[#101b17] to-[#0b1511] py-2 shadow-[0_16px_40px_rgba(15,45,30,0.35)]">
+                    {[
+                      'menurinethsara0@gmail.com',
+                      '2024t02217@stu.cmb.ac.lk',
+                      'ecolanka.demo@gmail.com'
+                    ].map((savedEmail, index) => (
+                      <button
+                        key={savedEmail}
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          setEmail(savedEmail);
+                          setShowEmailSuggestions(false);
+                        }}
+                        className="block w-full px-5 py-4 text-left transition-colors hover:bg-emerald-900/40"
+                      >
+                        <span className="block text-[15px] font-medium text-white">{savedEmail}</span>
+                        <span className="mt-1 block text-sm text-emerald-100/60">From this website</span>
+                      </button>
+                    ))}
+                    <div className="mx-2 border-t border-emerald-900/60"></div>
+                    <div className="px-5 py-4 text-sm font-semibold text-emerald-200/90">
+                      Saved accounts
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
