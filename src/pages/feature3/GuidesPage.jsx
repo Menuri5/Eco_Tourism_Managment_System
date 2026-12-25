@@ -1,10 +1,12 @@
-
+﻿
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useGuides } from '../../context/GlobalDataContext';
+import { useCurrency } from '../../context/CurrencyContext';
 import { HiStar, HiOutlineShieldCheck, HiOutlineArrowRight } from 'react-icons/hi2';
 
 export default function GuidesPage() {
+  const { formatTourismPrice } = useCurrency();
   const { guides } = useGuides();
   const [filter, setFilter] = useState('all');
 
@@ -113,7 +115,7 @@ export default function GuidesPage() {
                 <div className="flex items-center justify-between mt-auto pt-4 border-t border-gray-100">
                   <div>
                     <p className="text-2xl font-bold text-gray-800">
-                      ${guide.pricePerDay}
+                      {formatTourismPrice(guide.pricePerDay)}
                     </p>
                     <p className="text-xs text-gray-500">per day</p>
                   </div>
@@ -133,3 +135,4 @@ export default function GuidesPage() {
     </div>
   );
 }
+

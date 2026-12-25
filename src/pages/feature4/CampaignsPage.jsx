@@ -185,7 +185,7 @@ export default function CampaignsPage() {
                     <div className="mt-6">
                       <div className="flex justify-between text-sm mb-2">
                         <span className="font-semibold text-gray-800">
-                          ${raised.toLocaleString()} raised
+                          LKR ${raised.toLocaleString()} raised
                         </span>
                         <span className="text-gray-500">
                           {progress.toFixed(0)}%
@@ -200,7 +200,7 @@ export default function CampaignsPage() {
                       </div>
 
                       <p className="text-xs text-gray-500 mt-2">
-                        Goal: ${goal.toLocaleString()}
+                        Goal: LKR ${goal.toLocaleString()}
                       </p>
                     </div>
 
@@ -221,4 +221,5 @@ export default function CampaignsPage() {
     </div>
   );
 }
+
 

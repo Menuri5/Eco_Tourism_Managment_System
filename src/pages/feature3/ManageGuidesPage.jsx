@@ -1,12 +1,14 @@
-/**
+﻿/**
  * ManageGuidesPage - Admin component for adding, editing, and deleting certified eco-guides.
  */
 import React, { useState } from 'react';
+import { useCurrency } from '../../context/CurrencyContext';
 import { useGuides } from '../../context/GlobalDataContext';
 import { HiOutlinePencilSquare, HiOutlineTrash, HiPlus, HiXMark } from 'react-icons/hi2';
 import ImagePicker from '../../components/admin/ImagePicker';
 
 export default function ManageGuidesPage() {
+  const { formatTourismPrice } = useCurrency();
   // 1. Fetch guide management context and functions
   const { guides, addGuide, updateGuide, deleteGuide } = useGuides();
   
@@ -101,7 +103,7 @@ export default function ManageGuidesPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{guide.specialization}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{guide.location}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-eco-ocean">${guide.pricePerDay}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-eco-ocean">{formatTourismPrice(guide.pricePerDay)}</td>
                   {/* Action buttons to edit or delete guide */}
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <button onClick={() => openEditModal(guide)} className="text-eco-ocean hover:text-cyan-900 mr-4">
@@ -162,7 +164,7 @@ export default function ManageGuidesPage() {
                   </div>
                   {/* Price Per Day Field */}
                   <div className="col-span-2 sm:col-span-1">
-                    <label className="block text-sm font-medium text-gray-700">Price Per Day ($)</label>
+                    <label className="block text-sm font-medium text-gray-700">Price Per Day (USD)</label>
                     <input type="number" required value={formData.pricePerDay} onChange={(e) => setFormData({...formData, pricePerDay: Number(e.target.value)})} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm" />
                   </div>
                   {/* Languages Input */}
@@ -221,3 +223,4 @@ export default function ManageGuidesPage() {
     </div>
   );
 }
+

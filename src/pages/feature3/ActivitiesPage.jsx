@@ -1,11 +1,13 @@
-/**
+﻿/**
  * ActivitiesPage - List of activities for a specific destination.
  */
 import React from 'react';
+import { useCurrency } from '../../context/CurrencyContext';
 import { useParams, Link } from 'react-router-dom';
 import { useDestinations } from '../../context/GlobalDataContext';
 
 export default function ActivitiesPage() {
+  const { formatTourismPrice } = useCurrency();
   // Get the destination 'id' from the URL parameters using react-router-dom
   const { id } = useParams();
   const { destinations, loading } = useDestinations(); // from the database
@@ -62,7 +64,7 @@ export default function ActivitiesPage() {
               </div>
               {/* Activity price display and book now button */}
               <div className="text-right w-full sm:w-auto">
-                <p className="text-2xl font-bold text-eco-ocean mb-3">${activity.price}</p>
+                <p className="text-2xl font-bold text-eco-ocean mb-3">{formatTourismPrice(activity.price)}</p>
                 <button className="w-full sm:w-auto bg-eco-ocean hover:bg-cyan-800 text-white px-6 py-2 rounded-lg font-medium transition-colors">
                   Book Now
                 </button>

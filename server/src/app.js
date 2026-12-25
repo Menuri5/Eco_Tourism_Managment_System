@@ -18,8 +18,12 @@ const conservationAlertRoutes = require('./routes/conservationAlertRoutes');
 const stayRoutes = require('./routes/stayRoutes');
 const recommendationRoutes = require('./routes/recommendationRoutes');
 const chatRoutes = require('./routes/chatRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
+const activityRoutes = require('./routes/activityRoutes');
 
 const analyticsRoutes = require('./routes/analyticsRoutes');
+const settingsRoutes = require('./routes/settingsRoutes');
+const integrationsRoutes = require('./routes/integrationsRoutes');
 const requestStats = require('./services/requestStats');
 
 const app = express();
@@ -58,6 +62,8 @@ app.use('/api/auth', authRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/admin/users', adminRoutes);
 app.use('/api/admin/analytics', analyticsRoutes);
+app.use('/api/admin/settings', settingsRoutes);
+app.use('/api/admin/integrations', integrationsRoutes);
 app.use('/api/admin/reviews', reviewAdminRoutes);
 
 app.use('/api/reviews', reviewRoutes);
@@ -71,6 +77,8 @@ app.use('/api/conservation-alerts', conservationAlertRoutes);
 app.use('/api/stays', stayRoutes);
 app.use('/api/recommendations', recommendationRoutes);
 app.use('/api/chat', chatRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/activity', activityRoutes);
 
 // Ã Â¶Â±Ã Â·Å“Ã Â¶Â¯Ã Â¶Â±Ã Â·Å Ã Â¶Â±Ã Â·Â route
 app.use((req, res) => {
@@ -101,3 +109,7 @@ app.use((err, req, res, next) => {
 });
 
 module.exports = app;
+
+
+
+

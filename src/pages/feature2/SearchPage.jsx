@@ -1,4 +1,4 @@
-/**
+﻿/**
  * SearchPage - Global search results page with sidebar filtering.
  */
 import React, { useState, useMemo } from 'react';
@@ -7,6 +7,7 @@ import { useDestinations } from '../../context/GlobalDataContext';
 import { HiOutlineMagnifyingGlass, HiStar } from 'react-icons/hi2';
 
 export default function SearchPage() {
+  const { formatTourismPrice } = useCurrency();
   const [searchParams] = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
   
@@ -87,7 +88,7 @@ export default function SearchPage() {
                     <HiStar className="text-amber-400 mr-1" />
                     <span className="font-medium">{dest.rating}</span>
                   </div>
-                  <span className="font-bold text-eco-ocean">{Number(dest.price) > 0 ? `$${dest.price}` : 'Free'}</span>
+                  <span className="font-bold text-eco-ocean">{formatTourismPrice(dest.price)}</span>
                 </div>
               </div>
             </Link>

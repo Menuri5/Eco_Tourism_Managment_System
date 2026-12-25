@@ -158,7 +158,7 @@ export default function TouristSidebar() {
 
               <div>
                 <label htmlFor="f-maxprice" className="block text-sm font-medium text-gray-700 mb-2">
-                  Max price: {maxPrice >= maxPossible ? 'Any' : `$${maxPrice}`}
+                  Max price: {maxPrice >= maxPossible ? 'Any' : `USD ${maxPrice}`}
                 </label>
                 <input
                   id="f-maxprice" type="range" min="0" max={maxPossible} step="5" value={Math.min(maxPrice, maxPossible)}
@@ -240,5 +240,6 @@ export default function TouristSidebar() {
     </div>
   );
 }
+
 
 

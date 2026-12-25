@@ -26,6 +26,7 @@ import DestinationDetailPage from '../pages/feature3/DestinationDetailPage';
 import ActivitiesPage from '../pages/feature3/ActivitiesPage';
 import EnvironmentalDataPage from '../pages/feature5/EnvironmentalDataPage';
 import ChatHistoryPage from '../pages/feature2/ChatHistoryPage';
+import ActivityHistoryPage from '../pages/feature2/ActivityHistoryPage';
 import RecommendationsPage from '../pages/feature2/RecommendationsPage';
 import FavouritesPage from '../pages/feature2/FavouritesPage';
 import ReviewsPage from '../pages/feature2/ReviewsPage';
@@ -55,6 +56,7 @@ import AnalyticsPage from '../pages/feature5/AnalyticsPage';
 import ExportPage from '../pages/feature5/ExportPage';
 import ManageStaysPage from '../pages/feature4/ManageStaysPage';
 import ManageConservationAlertsPage from '../pages/feature5/ManageConservationAlertsPage';
+import ConservationAlertsPage from '../pages/feature5/ConservationAlertsPage';
 import ManageCampaignRequestsPage from '../pages/feature4/ManageCampaignRequestsPage';
 
 // â”€â”€â”€ Manager Pages â”€â”€â”€
@@ -119,7 +121,9 @@ export default function AppRoutes() {
         <Route path="destinations/:id" element={<DestinationDetailPage />} />
         <Route path="destinations/:id/activities" element={<ActivitiesPage />} />
         <Route path="environmental-data" element={<EnvironmentalDataPage />} />
+        <Route path="conservation-alerts" element={<ConservationAlertsPage />} />
         <Route path="chat-history" element={<ChatHistoryPage />} />
+        <Route path="activity-history" element={<ActivityHistoryPage />} />
         <Route path="recommendations" element={<RecommendationsPage />} />
         <Route path="favourites" element={<FavouritesPage />} />
         <Route path="reviews" element={<ReviewsPage />} />
@@ -161,6 +165,8 @@ export default function AppRoutes() {
         <Route path="admin/manage-stays" element={<ManageStaysPage />} />
         <Route path="admin/conservation-alerts" element={<ManageConservationAlertsPage />} />
         <Route path="admin/requests" element={<ManageCampaignRequestsPage />} />
+        <Route path="admin/settings" element={<SettingsPage />} />
+        <Route path="admin/integrations" element={<IntegrationsPage />} />
       </Route>
 
       {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
@@ -190,6 +196,11 @@ export default function AppRoutes() {
     </Routes>
   );
 }
+
+
+
+
+
 
 
 

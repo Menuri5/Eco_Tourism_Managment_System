@@ -1,12 +1,14 @@
-/**
+﻿/**
  * Destination Card component
  * Shows one destination as a card: photo, rating, price, name, place and category.
  */
 import React from 'react';
+import { useCurrency } from '../context/CurrencyContext';
 import { Link } from 'react-router-dom';
 import { HiStar } from 'react-icons/hi2'; // star icon, used for the rating badge
 
 export default function DestinationCard({ destination }) {
+  const { formatTourismPrice } = useCurrency();
   if (!destination) return null;
 
   return (
@@ -30,7 +32,7 @@ export default function DestinationCard({ destination }) {
 
         {/* Price, bottom-left ($0 means free entry) */}
         <div className="absolute bottom-3 left-3 rounded-full bg-[#F6A27C] px-3 py-1 text-sm font-extrabold text-[#5A2410] shadow">
-          {destination.price === 0 ? 'Free' : `$${destination.price}`}
+          {formatTourismPrice(destination.price)}
         </div>
       </div>
 
@@ -49,3 +51,4 @@ export default function DestinationCard({ destination }) {
     </Link>
   );
 }
+

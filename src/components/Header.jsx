@@ -1,9 +1,10 @@
-﻿/**
+/**
  * Header component for the public site
  */
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext'; // custom hook — gives access to logged-in user info + login/logout functions
+import { useAuth } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationContext'; // custom hook — gives access to logged-in user info + login/logout functions
 import { HiBars3, HiXMark, HiBell } from 'react-icons/hi2'; // hamburger menu icon, close (X) icon, bell (notification) icon
 import logo from '../assets/logo-mark.png';
 
@@ -11,6 +12,7 @@ export default function Header() {
   // Pulls current user data + auth status + logout function from a global Context
   // (so ANY component in the app can know "is someone logged in?" without passing props manually)
   const { user, isAuthenticated, logout } = useAuth();
+  const { notifications, unreadCount, markRead, markAllRead } = useNotifications();
   
   const navigate = useNavigate(); // lets us redirect the user programmatically (e.g. after logout)
   
@@ -19,15 +21,18 @@ export default function Header() {
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
-  // ⚠️ Hardcoded fake notification data — NOT coming from backend/API yet
-  // This needs to be replaced with a real API call later
-  const mockNotifications = [
-    { id: 1, title: 'Booking Confirmed', message: 'Your stay at Sigiriya Eco Resort has been confirmed.', time: '2h ago' },
-    { id: 2, title: 'New Message', message: 'Guide Kamal sent you a new message regarding your tour.', time: '5h ago' },
-    { id: 3, title: 'Campaign Update', message: 'Goal reached for Sinharaja Perimeter Restoration!', time: '1d ago' },
-  ];
-  const notificationCount = mockNotifications.length; // used to show/hide the red "unread" dot
+  const handleNotificationClick = async (notification) => {
+    try {
+      if (!notification.is_read) {
+        await markRead(notification.id);
+      }
+    } catch (error) {
+      console.error('Mark notification as read error:', error);
+    }
 
+    setNotificationsOpen(false);
+    navigate(notification.link || '/notifications');
+  };
   // Logout handler: clears auth state, then redirects to homepage
   const handleLogout = () => {
     logout();
@@ -40,6 +45,7 @@ export default function Header() {
     { name: 'Destinations', path: '/destinations' },
     { name: 'Categories', path: '/categories' },
     { name: 'Stays & Dining', path: '/stays' },
+    { name: 'Conservation Alerts', path: '/conservation-alerts' },
     { name: 'Campaigns', path: '/campaigns' },
     { name: 'About', path: '/about' },
   ];
@@ -101,7 +107,7 @@ export default function Header() {
                   <span className="sr-only">View notifications</span>
                   <HiBell className="h-6 w-6" aria-hidden="true" />
                   {/* Red dot badge — only shows if there are unread notifications */}
-                  {notificationCount > 0 && (
+                  {unreadCount > 0 && (
                     <span className="absolute top-0 right-0 block h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white" />
                   )}
                 </button>
@@ -111,20 +117,48 @@ export default function Header() {
                   <div className="absolute right-0 z-10 mt-2 w-80 origin-top-right rounded-md bg-white py-2 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
                     <div className="px-4 py-3 border-b border-gray-100 flex justify-between items-center bg-gray-50 rounded-t-md">
                       <h3 className="text-sm font-bold text-gray-900">Notifications</h3>
-                      <button className="text-xs text-eco-ocean hover:underline font-medium">Mark all as read</button>
-                      {/* ⚠️ note: this button has no onClick yet — not wired to any function */}
+                      <button
+                        onClick={async () => {
+                          try {
+                            await markAllRead();
+                          } catch (error) {
+                            console.error('Mark all notifications read error:', error);
+                          }
+                        }}
+                        disabled={unreadCount === 0}
+                        className="text-xs text-eco-ocean hover:underline font-medium disabled:opacity-50"
+                      >
+                        Mark all as read
+                      </button>
                     </div>
-                    <div className="max-h-80 overflow-y-auto"> {/* scrollable if many notifications */}
-                      {mockNotifications.map(notification => (
-                        <div key={notification.id} className="px-4 py-3 hover:bg-gray-50 border-b border-gray-100 last:border-0 cursor-pointer transition-colors">
-                          <p className="text-sm font-semibold text-gray-800">{notification.title}</p>
-                          <p className="text-sm text-gray-600 line-clamp-2 mt-0.5">{notification.message}</p>
-                          <p className="text-xs text-gray-400 mt-1">{notification.time}</p>
-                        </div>
-                      ))}
+                    <div className="max-h-80 overflow-y-auto">
+                      {notifications.length > 0 ? (
+                        notifications.slice(0, 5).map((notification) => (
+                          <button
+                            key={notification.id}
+                            type="button"
+                            onClick={() => handleNotificationClick(notification)}
+                            className={`w-full text-left px-4 py-3 hover:bg-gray-50 border-b border-gray-100 last:border-0 transition-colors ${notification.is_read ? 'bg-white' : 'bg-cyan-50'}`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="text-sm font-semibold text-gray-800">{notification.title}</p>
+                              {!notification.is_read && (
+                                <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-eco-ocean" />
+                              )}
+                            </div>
+                            <p className="text-sm text-gray-600 line-clamp-2 mt-0.5">{notification.message}</p>
+                            <p className="text-xs text-gray-400 mt-1">
+                              {new Date(notification.created_at).toLocaleString()}
+                            </p>
+                          </button>
+                        ))
+                      ) : (
+                        <p className="px-4 py-6 text-center text-sm text-gray-500">
+                          You're all caught up.
+                        </p>
+                      )}
                     </div>
-                    <Link 
-                      to="/notifications" 
+                    <Link to="/notifications"
                       className="block text-center px-4 py-3 text-sm font-medium text-eco-ocean hover:bg-gray-50 border-t border-gray-100" 
                       onClick={() => setNotificationsOpen(false)} // close dropdown when navigating away
                     >
@@ -160,6 +194,8 @@ export default function Header() {
                     
                     {/* Dashboard link changes destination based on role -> admin goes to admin dashboard, normal user goes to their own dashboard */}
                     <Link to={user?.role === 'admin' ? '/admin/dashboard' : '/dashboard'} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Dashboard</Link>
+                    <Link to="/chat-history" onClick={() => setProfileDropdownOpen(false)} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Chat History</Link>
+                    <Link to="/activity-history" onClick={() => setProfileDropdownOpen(false)} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Activity History</Link>
                     
                     <button onClick={handleLogout} className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Sign out</button>
                   </div>
@@ -245,6 +281,19 @@ export default function Header() {
                       >
                         Dashboard
                       </Link>
+                      <Link
+                        to="/chat-history"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="-mx-3 block rounded-lg px-3 py-2.5 text-base font-semibold leading-7 text-gray-900 hover:bg-gray-50"
+                      >
+                        Chat History
+                      </Link>                      <Link
+                        to="/activity-history"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="-mx-3 block rounded-lg px-3 py-2.5 text-base font-semibold leading-7 text-gray-900 hover:bg-gray-50"
+                      >
+                        Activity History
+                      </Link>
                       <button
                         onClick={() => { handleLogout(); setMobileMenuOpen(false); }} // logs out AND closes menu, in one click
                         className="-mx-3 block w-full text-left rounded-lg px-3 py-2.5 text-base font-semibold leading-7 text-gray-900 hover:bg-gray-50"
@@ -279,3 +328,8 @@ export default function Header() {
     </header>
   );
 }
+
+
+
+
+

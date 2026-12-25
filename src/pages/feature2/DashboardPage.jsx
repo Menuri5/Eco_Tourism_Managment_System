@@ -1,4 +1,4 @@
-/**
+﻿/**
  * DashboardPage - Main tourist dashboard displaying welcome message, quick stats, alerts, and recommendations.
  */
 import React, { useEffect, useState } from 'react';
@@ -115,7 +115,7 @@ export default function DashboardPage() {
                     <p className="text-sm text-gray-600 mb-4 line-clamp-2">{campaign.description}</p>
                     <div className="mt-auto flex justify-between items-center">
                       {/* Donation progress indicator */}
-                      <span className="text-xs font-semibold text-eco-forest">${campaign.raised} / ${campaign.goal}</span>
+                      <span className="text-xs font-semibold text-eco-forest">LKR ${Number(campaign.raised || 0).toLocaleString()} / LKR ${Number(campaign.goal || 0).toLocaleString()}</span>
                       <Link to={`/campaigns/${campaign.id}`} className="bg-eco-ocean hover:bg-cyan-800 text-white px-4 py-1.5 rounded-lg text-sm transition-colors">Donate</Link>
                     </div>
                   </div>
@@ -235,3 +235,4 @@ export default function DashboardPage() {
     </div>
   );
 }
+

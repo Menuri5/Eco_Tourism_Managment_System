@@ -1,4 +1,4 @@
-
+﻿
 /**
  * RecommendationsPage - API-based destination recommendations.
  * Existing EcoLanka design is preserved.
@@ -10,6 +10,7 @@ import { apiRequest } from '../../api/api';
 import { HiStar, HiOutlineSparkles } from 'react-icons/hi2';
 
 export default function RecommendationsPage() {
+  const { formatTourismPrice } = useCurrency();
   const { destinations } = useDestinations();
 
   const [recommended, setRecommended] = useState([]);
@@ -151,7 +152,7 @@ export default function RecommendationsPage() {
                   </span>
 
                   <span className="font-bold text-gray-800">
-                    {dest.price > 0 ? `$${dest.price}` : 'Free'}
+                    {formatTourismPrice(dest.price)}
                   </span>
                 </div>
               </div>
@@ -162,3 +163,4 @@ export default function RecommendationsPage() {
     </div>
   );
 }
+

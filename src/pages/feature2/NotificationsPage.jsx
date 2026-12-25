@@ -1,121 +1,192 @@
-/**
- * NotificationsPage - Displays user notifications.
- */
-import React, { useState } from 'react';
-import { notifications } from '../../data/notifications';
-import { HiOutlineBell, HiOutlineCheck, HiOutlineCheckCircle, HiOutlineExclamationTriangle, HiOutlineInformationCircle } from 'react-icons/hi2';
+﻿import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  HiOutlineBell,
+  HiOutlineCheck,
+  HiOutlineCheckCircle,
+  HiOutlineExclamationTriangle,
+  HiOutlineInformationCircle,
+  HiOutlineTrash,
+} from 'react-icons/hi2';
+import { useNotifications } from '../../context/NotificationContext';
 
 export default function NotificationsPage() {
+  const navigate = useNavigate();
+  const {
+    notifications,
+    unreadCount,
+    isLoading,
+    markRead,
+    markAllRead,
+    removeNotification,
+  } = useNotifications();
+
   const [filter, setFilter] = useState('all');
-  const [localNotifications, setLocalNotifications] = useState(notifications);
 
-  // Filter notifications based on the dropdown selection
-
-  const filteredNotifications = localNotifications.filter(n => 
-    filter === 'unread' ? !n.read : true
+  const filteredNotifications = notifications.filter((notification) =>
+    filter === 'unread' ? !notification.is_read : true
   );
-// Calculate the total number of unread notifications
-  const unreadCount = localNotifications.filter(n => !n.read).length;
 
-  /**
-   * Updates all notification records to marked as read
-   *
-
-  const markAllRead = () => {
-    setLocalNotifications(prev => prev.map(n => ({...n, read: true})));
+  const openNotification = async (notification) => {
+    try {
+      if (!notification.is_read) {
+        await markRead(notification.id);
+      }
+      navigate(notification.link || '/notifications');
+    } catch (error) {
+      console.error('Open notification error:', error);
+    }
   };
 
-  /**
-   * Returns the corresponding icon element based on notification category
-   */
+  const handleDelete = async (id) => {
+    try {
+      await removeNotification(id);
+    } catch (error) {
+      console.error('Delete notification error:', error);
+    }
+  };
 
   const getIcon = (type) => {
-    switch(type) {
-      case 'success': return <HiOutlineCheckCircle className="text-green-500" size={24} />;
-      case 'warning': return <HiOutlineExclamationTriangle className="text-amber-500" size={24} />;
-      case 'alert': return <HiOutlineBell className="text-red-500" size={24} />;
-      default: return <HiOutlineInformationCircle className="text-eco-ocean" size={24} />;
+    switch (type) {
+      case 'review':
+      case 'success':
+        return <HiOutlineCheckCircle className="text-green-600" size={24} />;
+      case 'conservation':
+      case 'alert':
+      case 'warning':
+        return <HiOutlineExclamationTriangle className="text-amber-600" size={24} />;
+      case 'volunteer':
+      case 'donation':
+        return <HiOutlineBell className="text-eco-ocean" size={24} />;
+      default:
+        return <HiOutlineInformationCircle className="text-eco-ocean" size={24} />;
     }
   };
 
-  /**
-   * Assigns background tint for unread items and neutral background for read items
-   */
+  const getBgColor = (notification) => {
+    if (notification.is_read) return 'bg-white';
 
-  const getBgColor = (type, read) => {
-    if (read) return 'bg-white';
-    switch(type) {
-      case 'success': return 'bg-green-50';
-      case 'warning': return 'bg-amber-50';
-      case 'alert': return 'bg-red-50';
-      default: return 'bg-cyan-50';
-    }
+    if (notification.type === 'conservation') return 'bg-amber-50';
+    if (notification.type === 'review') return 'bg-green-50';
+
+    return 'bg-cyan-50';
   };
 
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-6">
-      {/* Header Controls: Title, unread counter badge, filter dropdown, and bulk read button */}
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
         <div>
           <h1 className="text-3xl font-bold text-gray-800 flex items-center">
-            Notifications 
-            {/* Unread count pill badge */}
-            {unreadCount > 0 && <span className="ml-3 bg-eco-ocean text-white text-sm px-2 py-0.5 rounded-full">{unreadCount}</span>}
+            Notifications
+            {unreadCount > 0 && (
+              <span className="ml-3 bg-eco-ocean text-white text-sm px-2 py-0.5 rounded-full">
+                {unreadCount}
+              </span>
+            )}
           </h1>
-          <p className="text-gray-600 mt-2">Stay updated on your bookings and alerts.</p>
+          <p className="text-gray-600 mt-2">
+            Stay updated on your reviews, campaign requests and conservation alerts.
+          </p>
         </div>
 
-        {/* Actions bar */}
-        <div className="flex items-center space-x-4">
-          <select 
-            value={filter} 
-            onChange={(e) => setFilter(e.target.value)}
+        <div className="flex items-center gap-4">
+          <select
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
             className="px-3 py-1.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-eco-ocean text-sm"
           >
             <option value="all">All Notifications</option>
             <option value="unread">Unread Only</option>
           </select>
-          {/* Mark all as read action */}
-          <button onClick={markAllRead} className="text-sm font-medium text-eco-ocean hover:text-cyan-800 flex items-center">
-            <HiOutlineCheck className="mr-1" /> Mark all read
+
+          <button
+            onClick={async () => {
+              try {
+                await markAllRead();
+              } catch (error) {
+                console.error('Mark all read error:', error);
+              }
+            }}
+            disabled={unreadCount === 0}
+            className="text-sm font-medium text-eco-ocean hover:text-cyan-800 flex items-center disabled:opacity-50"
+          >
+            <HiOutlineCheck className="mr-1" />
+            Mark all read
           </button>
         </div>
       </div>
 
-      {/* Notifications List / Empty State */}
       <div className="space-y-4">
-        {filteredNotifications.length > 0 ? (
-          filteredNotifications.map(notification => (
-            <div key={notification.id} className={`${getBgColor(notification.type, notification.read)} border ${notification.read ? 'border-gray-200' : 'border-transparent'} p-5 rounded-xl shadow-sm flex items-start space-x-4 transition-colors`}>
-              {/* Categorized indicator icon */}
+        {isLoading ? (
+          <div className="bg-white p-12 rounded-xl border text-center text-gray-500">
+            Loading notifications...
+          </div>
+        ) : filteredNotifications.length > 0 ? (
+          filteredNotifications.map((notification) => (
+            <div
+              key={notification.id}
+              className={`${getBgColor(notification)} border ${
+                notification.is_read ? 'border-gray-200' : 'border-transparent'
+              } p-5 rounded-xl shadow-sm flex items-start gap-4 transition-colors`}
+            >
               <div className="flex-shrink-0 mt-1">
                 {getIcon(notification.type)}
               </div>
-              {/* Notification textual content */}
-              <div className="flex-grow">
-                <div className="flex justify-between items-start mb-1">
-                  <h3 className={`font-bold ${notification.read ? 'text-gray-700' : 'text-gray-900'}`}>{notification.title}</h3>
-                  <span className="text-xs text-gray-500 whitespace-nowrap ml-4">{notification.date}</span>
+
+              <div className="flex-grow min-w-0">
+                <div className="flex justify-between items-start gap-3 mb-1">
+                  <h3 className={`font-bold ${
+                    notification.is_read ? 'text-gray-700' : 'text-gray-900'
+                  }`}>
+                    {notification.title}
+                  </h3>
+
+                  <span className="text-xs text-gray-500 whitespace-nowrap">
+                    {new Date(notification.created_at).toLocaleString()}
+                  </span>
                 </div>
-                <p className={`text-sm ${notification.read ? 'text-gray-500' : 'text-gray-700'}`}>{notification.message}</p>
-                {/* Optional call to action link */}
-                {notification.link && (
-                  <button className="text-eco-ocean text-sm font-medium mt-3 hover:underline">
+
+                <p className={`text-sm ${
+                  notification.is_read ? 'text-gray-500' : 'text-gray-700'
+                }`}>
+                  {notification.message}
+                </p>
+
+                <div className="flex items-center gap-4 mt-3">
+                  <button
+                    onClick={() => openNotification(notification)}
+                    className="text-eco-ocean text-sm font-medium hover:underline"
+                  >
                     View Details
                   </button>
-                )}
+
+                  {!notification.is_read && (
+                    <span className="text-xs text-eco-ocean font-medium">
+                      Unread
+                    </span>
+                  )}
+                </div>
               </div>
-              {/* Unread indicator dot */}
-              {!notification.read && (
-                <div className="flex-shrink-0 w-2 h-2 bg-eco-ocean rounded-full mt-2"></div>
-              )}
+
+              <button
+                type="button"
+                onClick={() => handleDelete(notification.id)}
+                title="Delete notification"
+                aria-label="Delete notification"
+                className="flex-shrink-0 text-gray-400 hover:text-red-600 p-1"
+              >
+                <HiOutlineTrash size={19} />
+              </button>
             </div>
           ))
         ) : (
-          /* Empty State: Displayed when no notifications match criteria */
           <div className="bg-white p-12 rounded-xl border border-gray-200 text-center">
             <HiOutlineBell className="mx-auto text-gray-300 mb-4" size={48} />
-            <p className="text-gray-500">You have no notifications.</p>
+            <p className="text-gray-600 font-medium">
+              {filter === 'unread'
+                ? 'You have no unread notifications.'
+                : "You're all caught up."}
+            </p>
           </div>
         )}
       </div>

@@ -1,4 +1,4 @@
-
+﻿
 /**
  * DestinationDetailPage - Comprehensive destination details.
  * Destination information is fetched directly from the EcoLanka API.
@@ -68,6 +68,7 @@ const mapReview = (r) => ({
 });
 
 export default function DestinationDetailPage() {
+  const { formatTourismPrice } = useCurrency();
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -537,7 +538,7 @@ export default function DestinationDetailPage() {
 
                     <div className="text-right">
                       <p className="font-bold text-eco-ocean">
-                        ${activity.price}
+                        {formatTourismPrice(activity.price)}
                       </p>
                     </div>
                   </div>
@@ -763,7 +764,7 @@ export default function DestinationDetailPage() {
             </p>
 
             <div className="text-3xl font-bold text-gray-800 mb-5">
-              ${dest.price}
+              {formatTourismPrice(dest.price)}
               <span className="text-base font-normal text-gray-500">
                 {' '}/ person
               </span>
@@ -998,3 +999,4 @@ export default function DestinationDetailPage() {
     </div>
   );
 }
+

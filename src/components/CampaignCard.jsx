@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Campaign Card component
  */
 import React from 'react';
@@ -58,8 +58,8 @@ export default function CampaignCard({ campaign }) {
           
           {/* Raised vs Goal amounts */}
           <div className="flex justify-between text-sm mb-1">
-            <span className="font-semibold text-gray-800">${campaign.raised.toLocaleString()} raised</span>
-            <span className="text-gray-500">of ${campaign.goal.toLocaleString()}</span>
+            <span className="font-semibold text-gray-800">LKR ${campaign.raised.toLocaleString()} raised</span>
+            <span className="text-gray-500">of LKR ${campaign.goal.toLocaleString()}</span>
           </div>
           
           {/* Progress bar: gray background track + colored fill based on % */}

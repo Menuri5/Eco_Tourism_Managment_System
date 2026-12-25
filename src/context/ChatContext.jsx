@@ -1,125 +1,226 @@
-import { createContext, useContext, useState, useCallback, useRef } from 'react';
+﻿import {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useRef,
+  useEffect,
+} from 'react';
 import { chatResponses, defaultResponse } from '../data/chatResponses';
-import { sendChatMessage } from '../api/api';
+import {
+  sendChatMessage,
+  fetchChatConversations,
+  fetchChatConversation,
+  deleteChatConversation,
+} from '../api/api';
+import { useAuth } from './AuthContext';
 
-/**
- * Chat Context
- * Provides global chatbot state (open/closed, messages) so the widget
- * persists across navigation without losing conversation history.
- *
- * Replies come from the live AI assistant at POST /api/chat, which is grounded
- * in the real destination, guide and campaign data. When that endpoint is not
- * configured or is unavailable, the keyword replies in src/data/chatResponses.js
- * are used instead, so the widget always answers something sensible.
- */
 const ChatContext = createContext(null);
 
-const WELCOME = 'Hello! 🌿 I\'m your EcoLanka assistant. Ask me about destinations, wildlife, guides, or conservation campaigns!';
+const WELCOME = "Hello! 🌿 I'm your EcoLanka assistant. Ask me about destinations, wildlife, guides, or conservation campaigns!";
 
-/** The original keyword matcher, now the offline fallback. */
 const cannedReply = (text) => {
   const lowerText = text.toLowerCase();
-  const match = chatResponses.find((r) => r.keywords.some((kw) => lowerText.includes(kw)));
+  const match = chatResponses.find((r) =>
+    r.keywords.some((kw) => lowerText.includes(kw))
+  );
   return match ? match.response : defaultResponse;
 };
 
-/** Turns the UI's message list into the role/content history the API expects. */
 const toHistory = (messages) =>
   messages
     .filter((m) => !m.pending)
-    .map((m) => ({ role: m.sender === 'user' ? 'user' : 'assistant', content: m.text }));
+    .map((m) => ({
+      role: m.sender === 'user' ? 'user' : 'assistant',
+      content: m.text,
+    }));
+
+const welcomeMessage = () => ({
+  id: `welcome-${Date.now()}`,
+  sender: 'bot',
+  text: WELCOME,
+  timestamp: new Date().toISOString(),
+});
 
 export function ChatProvider({ children }) {
+  const { user, loading: authLoading } = useAuth();
+
   const [isOpen, setIsOpen] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      sender: 'bot',
-      text: WELCOME,
-      timestamp: new Date().toISOString(),
-    },
-  ]);
+  const [messages, setMessages] = useState([welcomeMessage()]);
+  const [conversationId, setConversationId] = useState(null);
+  const [conversations, setConversations] = useState([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
 
-  // Read inside the async send without making sendMessage depend on messages.
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
 
-  /** Toggle chatbot open/closed */
+  const loadConversations = useCallback(async () => {
+    if (!user?.id) {
+      setConversations([]);
+      return [];
+    }
+
+    setIsLoadingHistory(true);
+    try {
+      const data = await fetchChatConversations();
+      setConversations(data);
+      return data;
+    } catch (error) {
+      console.error('Failed to load chat conversations:', error);
+      return [];
+    } finally {
+      setIsLoadingHistory(false);
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (authLoading) return;
+
+    setConversationId(null);
+    setMessages([welcomeMessage()]);
+
+    if (user?.id) {
+      loadConversations();
+    } else {
+      setConversations([]);
+    }
+  }, [user?.id, authLoading, loadConversations]);
+
   const toggleChat = () => setIsOpen((prev) => !prev);
-
-  /** Open the chatbot */
   const openChat = () => setIsOpen(true);
-
-  /** Close the chatbot */
   const closeChat = () => setIsOpen(false);
 
-  /**
-   * Sends a user message and appends the assistant's reply.
-   * Falls back to the canned keyword replies if the API is unavailable.
-   */
   const sendMessage = useCallback(async (text) => {
     const trimmed = String(text || '').trim();
-    if (!trimmed) return;
+    if (!trimmed || isTyping) return;
 
     const history = toHistory(messagesRef.current).slice(-10);
 
     const userMsg = {
-      id: Date.now(),
+      id: `user-${Date.now()}`,
       sender: 'user',
       text: trimmed,
       timestamp: new Date().toISOString(),
     };
+
     setMessages((prev) => [...prev, userMsg]);
     setIsTyping(true);
 
     let replyText;
     try {
-      const result = await sendChatMessage(trimmed, history);
+      const result = await sendChatMessage(
+        trimmed,
+        history,
+        conversationId
+      );
+
       replyText = result?.reply || cannedReply(trimmed);
-    } catch {
-      // Rate limited, offline, or an unexpected failure: still answer.
+
+      if (result?.conversationId) {
+        setConversationId(result.conversationId);
+      }
+
+      if (user?.id && result?.conversationId) {
+        await loadConversations();
+      }
+    } catch (error) {
+      console.error('Chat message failed:', error);
       replyText = cannedReply(trimmed);
+    } finally {
+      setIsTyping(false);
     }
 
     setMessages((prev) => [
       ...prev,
       {
-        id: Date.now() + 1,
+        id: `assistant-${Date.now()}`,
         sender: 'bot',
         text: replyText,
         timestamp: new Date().toISOString(),
       },
     ]);
+  }, [conversationId, user?.id, isTyping, loadConversations]);
+
+  const loadConversation = useCallback(async (id) => {
+    if (!user?.id || !id) return;
+
+    setIsLoadingHistory(true);
+    try {
+      const result = await fetchChatConversation(id);
+
+      const loadedMessages = (result.messages || []).map((item) => ({
+        id: item.id,
+        sender: item.sender === 'user' ? 'user' : 'bot',
+        text: item.message,
+        timestamp: item.created_at,
+      }));
+
+      setConversationId(result.conversation.id);
+      setMessages(loadedMessages.length ? loadedMessages : [welcomeMessage()]);
+      setIsOpen(true);
+      return true;
+    } catch (error) {
+      console.error('Failed to load conversation:', error);
+      return false;
+    } finally {
+      setIsLoadingHistory(false);
+    }
+  }, [user?.id]);
+
+  const newConversation = useCallback(() => {
+    setConversationId(null);
+    setMessages([welcomeMessage()]);
     setIsTyping(false);
   }, []);
 
-  /** Clear chat history and reset to welcome message */
-  const clearChat = () => {
-    setIsTyping(false);
-    setMessages([
-      {
-        id: Date.now(),
-        sender: 'bot',
-        text: 'Chat cleared! 🌿 How can I help you explore Sri Lanka?',
-        timestamp: new Date().toISOString(),
-      },
-    ]);
-  };
+  const removeConversation = useCallback(async (id) => {
+    if (!user?.id || !id) return false;
+
+    try {
+      await deleteChatConversation(id);
+      setConversations((prev) =>
+        prev.filter((item) => String(item.id) !== String(id))
+      );
+
+      if (String(conversationId) === String(id)) {
+        newConversation();
+      }
+
+      return true;
+    } catch (error) {
+      console.error('Failed to delete conversation:', error);
+      return false;
+    }
+  }, [user?.id, conversationId, newConversation]);
+
+  const clearChat = newConversation;
 
   return (
     <ChatContext.Provider
-      value={{ isOpen, messages, isTyping, toggleChat, openChat, closeChat, sendMessage, clearChat }}
+      value={{
+        isOpen,
+        messages,
+        isTyping,
+        conversationId,
+        conversations,
+        isLoadingHistory,
+        toggleChat,
+        openChat,
+        closeChat,
+        sendMessage,
+        clearChat,
+        newConversation,
+        loadConversation,
+        loadConversations,
+        removeConversation,
+      }}
     >
       {children}
     </ChatContext.Provider>
   );
 }
 
-/**
- * Hook to access chat context.
- * @returns {{ isOpen, messages, isTyping, toggleChat, openChat, closeChat, sendMessage, clearChat }}
- */
 export function useChat() {
   const context = useContext(ChatContext);
   if (!context) {

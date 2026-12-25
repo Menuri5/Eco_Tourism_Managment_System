@@ -1,4 +1,4 @@
-/**
+﻿/**
  * AdminDashboardPage - live overview for administrators.
  * All numbers come from GET /api/admin/analytics (real database counts).
  */
@@ -53,7 +53,7 @@ const AdminDashboardPage = () => {
         />
         <StatCard
           title="Campaign Funds Raised"
-          value={`$${Number(stats.totalRaised).toLocaleString()}`}
+          value={`LKR ${Number(stats.totalRaised).toLocaleString()}`}
           icon={<HiOutlineCurrencyDollar className="w-6 h-6 text-eco-ocean" />}
         />
       </div>
