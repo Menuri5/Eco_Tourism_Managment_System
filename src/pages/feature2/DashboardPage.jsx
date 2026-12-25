@@ -1,7 +1,8 @@
 /**
  * DashboardPage - Main tourist dashboard displaying welcome message, quick stats, alerts, and recommendations.
  */
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { apiRequest } from '../../api/api';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useDestinations, useCampaigns } from '../../context/GlobalDataContext';
@@ -11,6 +12,30 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const { destinations } = useDestinations();
   const { campaigns } = useCampaigns();
+  const [favouriteIds, setFavouriteIds] = useState(null);
+  const [reviewsCount, setReviewsCount] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    Promise.all([
+      apiRequest('/favourites').then(res =>
+        Array.isArray(res.data) ? res.data.map(f => f.destination_id) : []
+      ).catch(() => null),
+      apiRequest('/reviews/mine').then(res =>
+        Array.isArray(res.data) ? res.data.length : 0
+      ).catch(() => null)
+    ]).then(([favourites, reviews]) => {
+      if (!cancelled) {
+        setFavouriteIds(favourites);
+        setReviewsCount(reviews);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   
   const featuredDestinations = destinations.filter(d => d.isFeatured).slice(0, 4);
   const activeCampaigns = campaigns.filter(c => c.isActive).slice(0, 3);
@@ -30,38 +55,45 @@ export default function DashboardPage() {
 
       {/* Quick Stats Row */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Stat Card 1: Destinations Visited */}
-        <div className="bg-white p-6 rounded-xl shadow-md flex items-center space-x-4">
-          <div className="bg-cyan-100 p-3 rounded-lg text-eco-ocean"><HiOutlineMap size={24} /></div>
-          <div>
-            <p className="text-gray-500 text-sm">Destinations Visited</p>
-            <p className="text-2xl font-bold text-gray-800">12</p>
+        <Link to="/destinations" className="bg-white p-6 rounded-xl shadow-md flex items-center space-x-4 hover:shadow-lg hover:-translate-y-1 transition-all">
+          <div className="bg-cyan-100 p-3 rounded-lg text-eco-ocean">
+            <HiOutlineMap size={24} />
           </div>
-        </div>
-        {/* Stat Card 2: Active Bookings */}
-        <div className="bg-white p-6 rounded-xl shadow-md flex items-center space-x-4">
-          <div className="bg-green-100 p-3 rounded-lg text-eco-forest"><HiOutlineTicket size={24} /></div>
           <div>
-            <p className="text-gray-500 text-sm">Active Bookings</p>
-            <p className="text-2xl font-bold text-gray-800">3</p>
+            <p className="text-gray-500 text-sm">Explore Destinations</p>
+            <p className="text-2xl font-bold text-gray-800">{destinations.length}</p>
           </div>
-        </div>
-        {/* Stat Card 3: Favourites */}
-        <div className="bg-white p-6 rounded-xl shadow-md flex items-center space-x-4">
-          <div className="bg-red-100 p-3 rounded-lg text-red-500"><HiOutlineHeart size={24} /></div>
+        </Link>
+
+        <Link to="/stays" className="bg-white p-6 rounded-xl shadow-md flex items-center space-x-4 hover:shadow-lg hover:-translate-y-1 transition-all">
+          <div className="bg-green-100 p-3 rounded-lg text-eco-forest">
+            <HiOutlineTicket size={24} />
+          </div>
+          <div>
+            <p className="text-gray-500 text-sm">Explore Stays</p>
+            <p className="text-sm font-semibold text-eco-forest">View Stays & Dining</p>
+          </div>
+        </Link>
+
+        <Link to="/favourites" className="bg-white p-6 rounded-xl shadow-md flex items-center space-x-4 hover:shadow-lg hover:-translate-y-1 transition-all">
+          <div className="bg-red-100 p-3 rounded-lg text-red-500">
+            <HiOutlineHeart size={24} />
+          </div>
           <div>
             <p className="text-gray-500 text-sm">Favourites</p>
-            <p className="text-2xl font-bold text-gray-800">4</p>
+            <p className="text-2xl font-bold text-gray-800">{favouriteIds === null ? '—' : destinations.filter(d => favouriteIds.includes(d.id)).length}</p>
           </div>
-        </div>
-        {/* Stat Card 4: Reviews Written */}
-        <div className="bg-white p-6 rounded-xl shadow-md flex items-center space-x-4">
-          <div className="bg-amber-100 p-3 rounded-lg text-amber-500"><HiOutlinePencilSquare size={24} /></div>
+        </Link>
+
+        <Link to="/reviews" className="bg-white p-6 rounded-xl shadow-md flex items-center space-x-4 hover:shadow-lg hover:-translate-y-1 transition-all">
+          <div className="bg-amber-100 p-3 rounded-lg text-amber-500">
+            <HiOutlinePencilSquare size={24} />
+          </div>
           <div>
             <p className="text-gray-500 text-sm">Reviews Written</p>
-            <p className="text-2xl font-bold text-gray-800">4</p>
+            <p className="text-2xl font-bold text-gray-800">{reviewsCount ?? '—'}</p>
           </div>
-        </div>
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
