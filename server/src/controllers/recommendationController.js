@@ -1,4 +1,4 @@
-const supabase = require('../config/supabaseClient');
+﻿const supabase = require('../config/supabaseClient');
 const { toInt } = require('../utils/crud');
 
 // Scoring weights. Kept here so the ranking is easy to tune and to explain
@@ -52,19 +52,20 @@ const preferredValues = new Set(
         let score = 0;
         const reasons = [];
 
-if (
-  preferredValues.has(String(d.categories?.slug || '').toLowerCase()) ||
-  preferredValues.has(String(d.categories?.name || '').toLowerCase())
-) {          score += W.FAVOURITE_CATEGORY;
+        // Match categories of destinations the user has favourited.
+        if (favouriteCategories.has(d.category_id)) {
+          score += W.FAVOURITE_CATEGORY;
           reasons.push(`Similar to destinations you saved in ${d.categories?.name || 'this category'}`);
         }
+
+        // Match categories selected in the user's profile preferences.
         if (
-  preferredValues.has(String(d.categories?.slug || '').toLowerCase()) ||
-  preferredValues.has(String(d.categories?.name || '').toLowerCase())
-) {
-  score += W.PREFERRED_CATEGORY;
-  reasons.push(`Matches your interest in ${d.categories?.name || 'this category'}`);
-}
+          preferredValues.has(String(d.categories?.slug || '').toLowerCase()) ||
+          preferredValues.has(String(d.categories?.name || '').toLowerCase())
+        ) {
+          score += W.PREFERRED_CATEGORY;
+          reasons.push(`Matches your interest in ${d.categories?.name || 'this category'}`);
+        }
         if (d.is_featured) {
           score += W.FEATURED;
           reasons.push('Featured destination');
@@ -93,3 +94,4 @@ personalised: favouriteCategories.size > 0 || preferredValues.size > 0,      bas
 };
 
 module.exports = { getRecommendations };
+

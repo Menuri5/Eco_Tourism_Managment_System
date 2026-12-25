@@ -1,9 +1,10 @@
-
+﻿
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { HiStar, HiOutlineMapPin, HiOutlineArrowLeft, HiOutlineShieldCheck, HiOutlineLanguage, HiOutlineBriefcase, HiOutlineCurrencyDollar, HiOutlineCheckBadge } from 'react-icons/hi2';
 import { apiRequest } from '../../api/api';
 import { useGuides } from '../../context/GlobalDataContext';
+import { useCurrency } from '../../context/CurrencyContext';
 
 const mapGuide = (g, fallback = {}) => ({
   id: g.id,
@@ -21,6 +22,7 @@ const mapGuide = (g, fallback = {}) => ({
 });
 
 export default function GuideDetailPage() {
+  const { formatTourismPrice } = useCurrency();
   const { id } = useParams();
   const navigate = useNavigate();
   const { guides } = useGuides();
@@ -133,7 +135,7 @@ export default function GuideDetailPage() {
             <div className="bg-[#F4F8F1] rounded-xl p-4 min-w-40">
               <p className="text-xs text-gray-500 font-semibold uppercase">Guide fee</p>
               <p className="text-2xl font-bold text-gray-800">
-                ${guide.pricePerDay}
+                {formatTourismPrice(guide.pricePerDay)}
               </p>
               <p className="text-xs text-gray-500">per day</p>
             </div>
@@ -155,7 +157,7 @@ export default function GuideDetailPage() {
             <div className="bg-[#F4F8F1] rounded-xl p-4">
               <HiOutlineCurrencyDollar className="text-eco-ocean text-2xl mb-2" />
               <p className="text-sm text-gray-500">Daily rate</p>
-              <p className="font-bold text-gray-800">${guide.pricePerDay} / day</p>
+              <p className="font-bold text-gray-800">{formatTourismPrice(guide.pricePerDay)} / day</p>
             </div>
           </div>
         </section>
@@ -215,3 +217,4 @@ export default function GuideDetailPage() {
     </div>
   );
 }
+

@@ -1,12 +1,14 @@
-/**
+﻿/**
  * Guide Card component
  */
 import React from 'react';
+import { useCurrency } from '../context/CurrencyContext';
 import { HiMapPin, HiStar, HiLanguage } from 'react-icons/hi2';
 // location icon, star icon, language icon (note: HiLanguage is imported but not actually used below — unused import)
 
 // Receives one "guide" object as a prop
 export default function GuideCard({ guide }) {
+  const { formatTourismPrice } = useCurrency();
   
   // Safety check: don't render if no guide data given
   if (!guide) return null;
@@ -57,7 +59,7 @@ export default function GuideCard({ guide }) {
         <div className="text-left">
           <p className="text-xs text-gray-500">Starting from</p>
           <p className="font-bold text-gray-900">
-            ${guide.pricePerDay}<span className="text-sm font-normal text-gray-500">/day</span>
+            {formatTourismPrice(guide.pricePerDay)}<span className="text-sm font-normal text-gray-500">/day</span>
           </p>
         </div>
         <button className="border border-eco-ocean text-eco-ocean hover:bg-cyan-50 rounded-lg px-4 py-2 text-sm font-medium transition-colors">

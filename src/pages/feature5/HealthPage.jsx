@@ -1,13 +1,4 @@
-
-/**
- * HealthPage.jsx
- * Manager page for detailed system health monitoring.
- */
-
-import React from 'react';
-
-// Import chart components from Recharts.
-// These components are used to display the uptime graph.
+﻿import React from 'react';
 import {
   LineChart,
   Line,
@@ -15,219 +6,203 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer
+  ResponsiveContainer,
 } from 'recharts';
+import DataState from '../../components/DataState';
+import useApiData from '../../hooks/useApiData';
+import {
+  HiOutlineServer,
+  HiOutlineClock,
+  HiOutlineExclamationTriangle,
+  HiOutlineSignal,
+} from 'react-icons/hi2';
 
-// Mock data used to display the system uptime for 24 hours.
-// Each object contains a time and the uptime percentage.
-const mockUptimeData = [
-  { time: '00:00', uptime: 100 },
-  { time: '04:00', uptime: 100 },
-  { time: '08:00', uptime: 99.9 },
-  { time: '12:00', uptime: 99.9 },
-  { time: '16:00', uptime: 100 },
-  { time: '20:00', uptime: 100 }
-];
-
-// HealthPage component.
-// This page displays system health information.
 const HealthPage = () => {
+  const { data, loading, error, reload } = useApiData('/admin/analytics/system');
+
+  if (loading || error || !data) {
+    return (
+      <DataState
+        loading={loading}
+        error={error || (!data ? 'No system health data available' : '')}
+        onRetry={reload}
+      />
+    );
+  }
+
+  const healthyServices = data.services.filter(
+    (service) => service.status === 'healthy'
+  ).length;
+
+  const getStatusStyle = (status) => {
+    if (status === 'healthy') return 'bg-green-100 text-green-800';
+    if (status === 'not configured') return 'bg-yellow-100 text-yellow-800';
+    return 'bg-red-100 text-red-800';
+  };
+
+  const uptimeHours = Math.floor(data.uptimeSeconds / 3600);
+  const uptimeMinutes = Math.floor((data.uptimeSeconds % 3600) / 60);
+
   return (
-    // Main page container.
     <div className="p-6 bg-gray-50 min-h-screen">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-800">
+            System Health
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Live server and service monitoring
+          </p>
+        </div>
 
-      {/* Page title */}
-      <h1 className="text-2xl font-bold text-gray-800 mb-6">
-        System Health
-      </h1>
-
-      {/* Service health cards section */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-
-        {/* Create a health card for each system service */}
-        {['API Gateway', 'Database Cluster', 'Cache Layer', 'Auth Service', 'Storage'].map(service => (
-
-          // Service health card.
-          <div
-            key={service}
-            className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between"
-          >
-
-            {/* Service information */}
-            <div>
-
-              {/* Displays the service name */}
-              <h3 className="font-semibold text-gray-800">
-                {service}
-              </h3>
-
-              {/* Displays the response time.
-                  Math.random() is used to create a sample response time. */}
-              <p className="text-sm text-gray-500">
-                Resp: ~{Math.floor(Math.random() * 50) + 10}ms
-              </p>
-
-            </div>
-
-            {/* Displays the current health status of the service */}
-            <span className="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
-              Healthy
-            </span>
-
-          </div>
-        ))}
+        <button
+          type="button"
+          onClick={reload}
+          className="border border-gray-300 rounded-md px-4 py-2 bg-white hover:bg-gray-50"
+        >
+          Refresh
+        </button>
       </div>
 
-      {/* Uptime history section */}
-      <div className="bg-white p-6 rounded-xl shadow-md mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="bg-white p-5 rounded-xl shadow-sm">
+          <HiOutlineServer className="w-7 h-7 text-eco-ocean mb-3" />
+          <p className="text-sm text-gray-500">Healthy Services</p>
+          <p className="text-2xl font-bold text-gray-800">
+            {healthyServices}/{data.services.length}
+          </p>
+        </div>
 
-        {/* Section title */}
-        <h2 className="text-lg font-semibold mb-4 text-gray-800">
-          24h Uptime History
+        <div className="bg-white p-5 rounded-xl shadow-sm">
+          <HiOutlineClock className="w-7 h-7 text-eco-ocean mb-3" />
+          <p className="text-sm text-gray-500">Server Uptime</p>
+          <p className="text-2xl font-bold text-gray-800">
+            {uptimeHours}h {uptimeMinutes}m
+          </p>
+        </div>
+
+        <div className="bg-white p-5 rounded-xl shadow-sm">
+          <HiOutlineSignal className="w-7 h-7 text-eco-ocean mb-3" />
+          <p className="text-sm text-gray-500">Total API Calls</p>
+          <p className="text-2xl font-bold text-gray-800">
+            {data.totalCalls.toLocaleString()}
+          </p>
+        </div>
+
+        <div className="bg-white p-5 rounded-xl shadow-sm">
+          <HiOutlineExclamationTriangle className="w-7 h-7 text-eco-sunset mb-3" />
+          <p className="text-sm text-gray-500">Error Rate</p>
+          <p className="text-2xl font-bold text-gray-800">
+            {data.errorRate}%
+          </p>
+        </div>
+      </div>
+
+      <div className="bg-white p-6 rounded-xl shadow-md mb-8">
+        <h2 className="text-lg font-semibold text-gray-800 mb-4">
+          Service Status
         </h2>
 
-        {/* Container for the uptime chart */}
-        <div className="h-64">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {data.services.map((service) => (
+            <div
+              key={service.name}
+              className="flex justify-between items-center p-4 border border-gray-100 rounded-lg"
+            >
+              <div>
+                <h3 className="font-medium text-gray-800">
+                  {service.name}
+                </h3>
+                <p className="text-sm text-gray-500 mt-1">
+                  Response Time: {service.responseTime}
+                </p>
+              </div>
 
-          {/* Makes the chart responsive to screen size */}
-          <ResponsiveContainer width="100%" height="100%">
-
-            {/* Line chart using the uptime data */}
-            <LineChart data={mockUptimeData}>
-
-              {/* Adds background grid lines to the chart */}
-              <CartesianGrid strokeDasharray="3 3" />
-
-              {/* Displays time values on the X-axis */}
-              <XAxis dataKey="time" />
-
-              {/* Displays uptime percentage on the Y-axis */}
-              <YAxis domain={['dataMin - 0.2', 100.1]} />
-
-              {/* Shows data values when the user moves over the chart */}
-              <Tooltip />
-
-              {/* Displays the uptime line on the chart */}
-              <Line
-                type="stepAfter"
-                dataKey="uptime"
-                stroke="#15803D"
-                strokeWidth={2}
-              />
-
-            </LineChart>
-          </ResponsiveContainer>
+              <span
+                className={`px-3 py-1 text-xs font-semibold rounded-full ${getStatusStyle(service.status)}`}
+              >
+                {service.status}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* Recent error logs section */}
-      <div className="bg-white rounded-xl shadow-md overflow-hidden">
-
-        {/* Error log section header */}
-        <div className="p-4 border-b border-gray-200">
-
-          {/* Section title */}
-          <h2 className="text-lg font-semibold text-gray-800">
-            Recent Error Logs
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <div className="bg-white p-6 rounded-xl shadow-md">
+          <h2 className="text-lg font-semibold text-gray-800 mb-4">
+            API Calls – Last 12 Hours
           </h2>
 
+          <div className="h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={data.hourly}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="hour" />
+                <YAxis allowDecimals={false} />
+                <Tooltip />
+                <Line
+                  type="monotone"
+                  dataKey="calls"
+                  name="API Calls"
+                  stroke="#0E7490"
+                  strokeWidth={2}
+                  dot={false}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
         </div>
 
-        {/* Error logs table */}
-        <table className="min-w-full divide-y divide-gray-200">
+        <div className="bg-white p-6 rounded-xl shadow-md">
+          <h2 className="text-lg font-semibold text-gray-800 mb-4">
+            Server Performance
+          </h2>
 
-          {/* Table header */}
-          <thead className="bg-gray-50">
-            <tr>
+          <div className="space-y-5">
+            <div>
+              <p className="text-sm text-gray-500">Average Response Time</p>
+              <p className="text-xl font-semibold text-gray-800">
+                {data.avgResponseMs} ms
+              </p>
+            </div>
 
-              {/* Timestamp column */}
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                Timestamp
-              </th>
+            <div>
+              <p className="text-sm text-gray-500">Memory Usage</p>
+              <p className="text-xl font-semibold text-gray-800">
+                {data.memoryMb} MB
+              </p>
+            </div>
 
-              {/* Service column */}
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                Service
-              </th>
+            <div>
+              <p className="text-sm text-gray-500">Failed Requests</p>
+              <p className="text-xl font-semibold text-gray-800">
+                {data.errorCount.toLocaleString()}
+              </p>
+            </div>
 
-              {/* Severity column */}
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                Severity
-              </th>
-
-              {/* Error message column */}
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                Message
-              </th>
-
-            </tr>
-          </thead>
-
-          {/* Table body */}
-          <tbody className="bg-white divide-y divide-gray-200">
-
-            {/* First error log */}
-            <tr>
-
-              {/* Error timestamp */}
-              <td className="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-500">
-                2023-10-25 14:15:00
-              </td>
-
-              {/* Service that caused the error */}
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                Email Service
-              </td>
-
-              {/* Error severity level */}
-              <td className="px-6 py-4 whitespace-nowrap">
-                <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
-                  High
-                </span>
-              </td>
-
-              {/* Error message */}
-              <td className="px-6 py-4 text-sm text-gray-500">
-                Connection timeout to SMTP server.
-              </td>
-
-            </tr>
-
-            {/* Second error log */}
-            <tr>
-
-              {/* Error timestamp */}
-              <td className="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-500">
-                2023-10-24 09:12:05
-              </td>
-
-              {/* Service that caused the error */}
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                Auth Service
-              </td>
-
-              {/* Error severity level */}
-              <td className="px-6 py-4 whitespace-nowrap">
-                <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
-                  Low
-                </span>
-              </td>
-
-              {/* Error message */}
-              <td className="px-6 py-4 text-sm text-gray-500">
-                Rate limit exceeded for IP 192.168.1.5
-              </td>
-
-            </tr>
-
-          </tbody>
-        </table>
+            <div>
+              <p className="text-sm text-gray-500">Node.js Version</p>
+              <p className="text-xl font-semibold text-gray-800">
+                {data.nodeVersion}
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
 
+      <div className="bg-white p-5 rounded-xl shadow-sm">
+        <h2 className="text-lg font-semibold text-gray-800 mb-2">
+          Monitoring Information
+        </h2>
+        <p className="text-sm text-gray-500">
+          These statistics are collected by the running server instance.
+          Monitoring counters reset when the server restarts. On serverless
+          hosting, each instance maintains separate statistics.
+        </p>
+      </div>
     </div>
   );
 };
 
-// Export the HealthPage component.
-// This allows the component to be imported and used in other files.
 export default HealthPage;

@@ -8,6 +8,7 @@ import ImagePicker from '../../components/admin/ImagePicker';
 import districts from '../../data/districts';
 
 export default function ManageDestinationsPage() {
+  const { formatTourismPrice } = useCurrency();
   // 1. Fetch destination management hooks and context data
   const { destinations, addDestination, updateDestination, deleteDestination } = useDestinations();
   
@@ -127,7 +128,7 @@ export default function ManageDestinationsPage() {
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{dest.category}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{dest.location}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{dest.district || '-'}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-eco-ocean">${dest.price}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-eco-ocean">{formatTourismPrice(dest.price)}</td>
                   {/* Action Buttons to Edit or Delete */}
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <button onClick={() => openEditModal(dest)} className="text-eco-ocean hover:text-cyan-900 mr-4">
@@ -185,7 +186,7 @@ export default function ManageDestinationsPage() {
                   </div>
                   {/* Price Field */}
                   <div className="col-span-2 sm:col-span-1">
-                    <label className="block text-sm font-medium text-gray-700">Price ($)</label>
+                    <label className="block text-sm font-medium text-gray-700">Price (USD)</label>
                     <input type="number" required value={formData.price} onChange={(e) => setFormData({...formData, price: Number(e.target.value)})} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-eco-ocean focus:border-eco-ocean sm:text-sm" />
                   </div>
                   {/* Primary Thumbnail Image Picker */}
@@ -273,3 +274,5 @@ export default function ManageDestinationsPage() {
     </div>
   );
 }
+
+

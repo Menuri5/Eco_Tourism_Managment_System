@@ -1,4 +1,4 @@
-// Import necessary tools from React and other files in our project
+﻿// Import necessary tools from React and other files in our project
 import React, { useState } from 'react';
 // Import custom context to handle global campaign data (getting, adding, updating, deleting)
 import { useCampaigns } from '../../context/GlobalDataContext';
@@ -147,7 +147,7 @@ export default function ManageCampaignsPage() {
                   
                   {/* Financial Goal and Raised Amount */}
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    ${(camp.raised || 0).toLocaleString()} / ${(camp.goal || 0).toLocaleString()}
+                    LKR ${(camp.raised || 0).toLocaleString()} / LKR ${(camp.goal || 0).toLocaleString()}
                   </td>
                   
                   {/* Status Badge (Active or Completed) */}

@@ -90,16 +90,100 @@ export async function fetchDestinationWeather(destinationId) {
  * @param {string} message
  * @param {Array<{ role: 'user'|'assistant', content: string }>} history
  */
-export async function sendChatMessage(message, history = []) {
+/**
+ * Sends a message to the AI assistant.
+ * Logged-in users can save messages to persistent conversations.
+ * Guests can continue using public chat without saving history.
+ */
+export async function sendChatMessage(message, history = [], conversationId = null) {
   try {
-    const { data } = await apiRequest('/chat', {
+    const response = await apiRequest('/chat', {
       method: 'POST',
-      auth: false,
-      body: { message, history },
+      body: {
+        message,
+        history,
+        ...(conversationId ? { conversationId } : {}),
+      },
     });
-    return data;
+
+    return {
+      ...response.data,
+      conversationId: response.conversationId || null,
+    };
   } catch (err) {
     if (err.status === 503 || err.status === 502) return null;
     throw err;
   }
+}
+
+/** Get the logged-in user's saved conversations. */
+export async function fetchChatConversations() {
+  const response = await apiRequest('/chat/conversations');
+  return response.data || [];
+}
+
+/** Get one saved conversation and its messages. */
+export async function fetchChatConversation(id) {
+  const response = await apiRequest(`/chat/conversations/${id}`);
+  return response.data;
+}
+
+/** Delete one saved conversation. */
+export async function deleteChatConversation(id) {
+  return apiRequest(`/chat/conversations/${id}`, {
+    method: 'DELETE',
+  });
+}
+
+// Notifications API
+export async function fetchNotifications() {
+  return apiRequest('/notifications');
+}
+
+export async function markNotificationRead(id) {
+  return apiRequest(`/notifications/${id}/read`, { method: 'PATCH' });
+}
+
+export async function markAllNotificationsRead() {
+  return apiRequest('/notifications/read-all', { method: 'PATCH' });
+}
+
+export async function deleteNotification(id) {
+  return apiRequest(`/notifications/${id}`, { method: 'DELETE' });
+}
+
+// Activity History API
+export async function fetchActivity() {
+  const response = await apiRequest('/activity');
+  return response.data || [];
+}
+
+// System Settings API
+export async function fetchSystemSettings() {
+  const response = await apiRequest('/admin/settings');
+  return response.settings;
+}
+
+export async function saveSystemSettings(settings) {
+  return apiRequest('/admin/settings', {
+    method: 'PATCH',
+    body: settings,
+  });
+}
+
+
+// System Integrations API
+export async function fetchIntegrations() {
+  return apiRequest('/admin/integrations');
+}
+
+export async function testIntegration(provider) {
+  return apiRequest(`/admin/integrations/${provider}/test`, {
+    method: 'POST',
+  });
+}
+
+
+export async function fetchIntegrationHistory(limit = 30) {
+  return apiRequest(`/admin/integrations/history?limit=${limit}`);
 }

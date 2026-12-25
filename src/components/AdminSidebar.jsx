@@ -47,6 +47,8 @@ export default function AdminSidebar({ role = 'admin' }) {
     { name: 'Moderation', path: '/admin/moderation', icon: HiShieldCheck },
     { name: 'Analytics', path: '/admin/analytics', icon: HiChartBar },
     { name: 'Export', path: '/admin/export', icon: HiArrowDownTray },
+    { name: 'Settings', path: '/admin/settings', icon: HiTag },
+    { name: 'Integrations', path: '/admin/integrations', icon: HiMap },
   ];
 
   return (
@@ -99,4 +101,6 @@ export default function AdminSidebar({ role = 'admin' }) {
     </div>
   );
 }
+
+
 

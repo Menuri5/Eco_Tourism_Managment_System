@@ -147,19 +147,55 @@ const adminSetStatus = async (req, res) => {
     const { id } = req.params;
     const { status, type } = req.body || {};
 
-    if (!/^\d+$/.test(id))
+    if (!/^\d+$/.test(id)) {
       return res.status(400).json({ error: 'Invalid request id' });
-    if (!STATUSES.includes(status))
+    }
+
+    if (!STATUSES.includes(status)) {
       return res.status(400).json({ error: 'Invalid status' });
-    if (!['volunteer', 'donation'].includes(type))
+    }
+
+    if (!['volunteer', 'donation'].includes(type)) {
       return res.status(400).json({ error: 'Invalid request type' });
+    }
 
     const table = type === 'volunteer' ? 'volunteer_requests' : 'donation_requests';
-    const { data, error } = await supabase.from(table)
-      .update({ status }).eq('id', Number(id)).select().maybeSingle();
+
+    const { data: existing, error: findError } = await supabase
+      .from(table)
+      .select('id, user_id, status')
+      .eq('id', Number(id))
+      .maybeSingle();
+
+    if (findError) return res.status(400).json({ error: findError.message });
+    if (!existing) return res.status(404).json({ error: 'Request not found' });
+
+    const { data, error } = await supabase
+      .from(table)
+      .update({ status })
+      .eq('id', Number(id))
+      .select()
+      .maybeSingle();
 
     if (error) return res.status(400).json({ error: error.message });
-    if (!data) return res.status(404).json({ error: 'Request not found' });
+
+    if (existing.status !== status && existing.user_id) {
+      const requestName = type === 'volunteer' ? 'Volunteer' : 'Donation';
+
+      const { error: notificationError } = await supabase
+        .from('notifications')
+        .insert({
+          user_id: existing.user_id,
+          type,
+          title: `${requestName} request ${status}`,
+          message: `Your ${requestName.toLowerCase()} request has been ${status}.`,
+          link: '/my-requests',
+        });
+
+      if (notificationError) {
+        console.error('Campaign request notification error:', notificationError);
+      }
+    }
 
     return res.json({ message: 'Request status updated', data });
   } catch (err) {
@@ -174,3 +210,4 @@ module.exports = {
   adminList,
   adminSetStatus,
 };
+

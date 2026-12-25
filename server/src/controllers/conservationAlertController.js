@@ -117,6 +117,38 @@ exports.create = async (req, res) => {
 
     if (error) throw error;
 
+    // Notify all tourists when an alert is published immediately.
+    const startsNow = !payload.starts_at ||
+      Date.parse(payload.starts_at) <= Date.now();
+
+    if (data.is_active && startsNow) {
+      const { data: tourists, error: touristsError } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('user_type', 'tourist')
+        .eq('is_active', true);
+
+      if (touristsError) {
+        console.error('Load tourists for alert notification error:', touristsError);
+      } else if (tourists && tourists.length > 0) {
+        const notifications = tourists.map((tourist) => ({
+          user_id: tourist.id,
+          type: 'conservation',
+          title: data.title,
+          message: data.message,
+          link: '/notifications',
+        }));
+
+        const { error: notificationError } = await supabase
+          .from('notifications')
+          .insert(notifications);
+
+        if (notificationError) {
+          console.error('Conservation notification error:', notificationError);
+        }
+      }
+    }
+
     res.status(201).json({ message: 'Alert created successfully', data });
   } catch (error) {
     console.error('Create conservation alert error:', error);
@@ -127,6 +159,18 @@ exports.create = async (req, res) => {
 // Admin: update alert
 exports.update = async (req, res) => {
   try {
+    const { data: existing, error: fetchError } = await supabase
+      .from('conservation_alerts')
+      .select('*')
+      .eq('id', req.params.id)
+      .single();
+
+    if (fetchError) throw fetchError;
+
+    if (!existing) {
+      return res.status(404).json({ message: 'Alert not found' });
+    }
+
     const payload = {};
 
     ALERT_FIELDS.forEach((field) => {
@@ -139,7 +183,11 @@ exports.update = async (req, res) => {
       return res.status(400).json({ message: 'No fields provided to update' });
     }
 
-    const validationError = validateAlert(payload);
+    const validationError = validateAlert({
+      ...existing,
+      ...payload,
+    });
+
     if (validationError) {
       return res.status(400).json({ message: validationError });
     }
@@ -155,8 +203,44 @@ exports.update = async (req, res) => {
 
     if (error) throw error;
 
-    if (!data) {
-      return res.status(404).json({ message: 'Alert not found' });
+    const now = Date.now();
+
+    const wasVisible =
+      existing.is_active &&
+      (!existing.starts_at || Date.parse(existing.starts_at) <= now) &&
+      (!existing.expires_at || Date.parse(existing.expires_at) > now);
+
+    const isVisibleNow =
+      data.is_active &&
+      (!data.starts_at || Date.parse(data.starts_at) <= now) &&
+      (!data.expires_at || Date.parse(data.expires_at) > now);
+
+    if (!wasVisible && isVisibleNow) {
+      const { data: tourists, error: touristsError } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('user_type', 'tourist')
+        .eq('is_active', true);
+
+      if (touristsError) {
+        console.error('Load tourists for alert notification error:', touristsError);
+      } else if (tourists && tourists.length > 0) {
+        const notifications = tourists.map((tourist) => ({
+          user_id: tourist.id,
+          type: 'conservation',
+          title: data.title,
+          message: data.message,
+          link: '/notifications',
+        }));
+
+        const { error: notificationError } = await supabase
+          .from('notifications')
+          .insert(notifications);
+
+        if (notificationError) {
+          console.error('Conservation notification error:', notificationError);
+        }
+      }
     }
 
     res.json({ message: 'Alert updated successfully', data });
@@ -188,3 +272,7 @@ exports.remove = async (req, res) => {
     res.status(500).json({ message: 'Failed to delete conservation alert' });
   }
 };
+
+
+
+

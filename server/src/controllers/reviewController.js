@@ -1,4 +1,4 @@
-const supabase = require('../config/supabaseClient');
+﻿const supabase = require('../config/supabaseClient');
 const { sanitizeText } = require('../utils/sanitize');
 const { parsePaging, paged } = require('../utils/crud');
 
@@ -191,19 +191,57 @@ const adminSetStatus = async (req, res) => {
   try {
     const { id } = req.params;
     const { status } = req.body || {};
-    if (!/^\d+$/.test(id)) return res.status(400).json({ error: 'Invalid id' });
-    if (!STATUSES.includes(status)) return res.status(400).json({ error: 'Status must be pending, approved or rejected' });
 
-    const { data: existing } = await supabase
-      .from('reviews').select('id, status, rating, destination_id').eq('id', Number(id)).maybeSingle();
+    if (!/^\d+$/.test(id)) {
+      return res.status(400).json({ error: 'Invalid id' });
+    }
+
+    if (!STATUSES.includes(status)) {
+      return res.status(400).json({ error: 'Status must be pending, approved or rejected' });
+    }
+
+    const { data: existing, error: findError } = await supabase
+      .from('reviews')
+      .select('id, user_id, status, rating, destination_id')
+      .eq('id', Number(id))
+      .maybeSingle();
+
+    if (findError) return res.status(400).json({ error: findError.message });
     if (!existing) return res.status(404).json({ error: 'Review not found' });
 
     const { data, error } = await supabase
-      .from('reviews').update({ status }).eq('id', Number(id)).select().maybeSingle();
+      .from('reviews')
+      .update({ status })
+      .eq('id', Number(id))
+      .select()
+      .maybeSingle();
+
     if (error) return res.status(400).json({ error: error.message });
 
-    if (existing.status !== 'approved' && status === 'approved') await adjustStats(existing.destination_id, existing.rating, 1);
-    if (existing.status === 'approved' && status !== 'approved') await adjustStats(existing.destination_id, existing.rating, -1);
+    if (existing.status !== 'approved' && status === 'approved') {
+      await adjustStats(existing.destination_id, existing.rating, 1);
+    }
+
+    if (existing.status === 'approved' && status !== 'approved') {
+      await adjustStats(existing.destination_id, existing.rating, -1);
+    }
+
+    if (existing.status !== status && existing.user_id) {
+      const { error: notificationError } = await supabase
+        .from('notifications')
+        .insert({
+          user_id: existing.user_id,
+          type: 'review',
+          title: `Review ${status}`,
+          message: `Your destination review has been ${status}.`,
+          link: '/reviews',
+        });
+
+      if (notificationError) {
+        console.error('Review notification error:', notificationError);
+      }
+    }
+
     return res.json({ data });
   } catch (err) {
     return res.status(500).json({ error: err.message });
