@@ -272,3 +272,110 @@ describe('Destination writes are admin only', () => {
     expect(res.body.error).toMatch(/suspended/i);
   });
 });
+
+describe('Destination payload validation', () => {
+  test.each([
+    ['blank name', { name: '   ' }],
+    ['null category', { category_id: null }],
+    ['negative category', { category_id: -1 }],
+    ['decimal category', { category_id: 1.5 }],
+    ['negative price', { price: -50 }],
+    ['invalid price', { price: 'abc' }],
+    ['empty location', { location: '   ' }],
+    ['empty description', { description: '   ' }],
+    ['empty highlights', { highlights: [] }],
+    ['invalid highlights', { highlights: 'Safari' }],
+    ['invalid primary image', { image_url: 'invalid-url' }],
+    ['invalid gallery type', { images: 'image.jpg' }],
+    ['invalid gallery image', { images: ['invalid-url'] }],
+  ])('rejects create with %s', async (_, invalidData) => {
+    signedInAs(ADMIN);
+
+    route({
+      profiles: { data: ADMIN, error: null },
+    });
+
+    const res = await request(app)
+      .post('/api/destinations')
+      .set('Authorization', 'Bearer t')
+      .send({
+        name: 'Test Destination',
+        category_id: 1,
+        ...invalidData,
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBeTruthy();
+
+    expect(mockFrom).not.toHaveBeenCalledWith('destinations');
+  });
+
+  test('rejects update with negative price', async () => {
+    signedInAs(ADMIN);
+
+    route({
+      profiles: { data: ADMIN, error: null },
+    });
+
+    const res = await request(app)
+      .put('/api/destinations/1')
+      .set('Authorization', 'Bearer t')
+      .send({ price: -10 });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/price/i);
+    expect(mockFrom).not.toHaveBeenCalledWith('destinations');
+  });
+
+  test('accepts valid local and external image paths', async () => {
+    signedInAs(ADMIN);
+
+    route({
+      profiles: { data: ADMIN, error: null },
+      destinations: {
+        data: { id: 50, name: 'Test Destination' },
+        error: null,
+      },
+    });
+
+    const res = await request(app)
+      .post('/api/destinations')
+      .set('Authorization', 'Bearer t')
+      .send({
+        name: 'Test Destination',
+        category_id: 1,
+        location: 'Test Location',
+        price: 25.50,
+        description: 'Test description',
+        highlights: ['Nature', 'Wildlife'],
+        image_url: '/images/SIGIRIYA123.jpg',
+        images: [
+          '/images/Ninearches.jpg',
+          'https://example.com/photo.jpg',
+        ],
+      });
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.id).toBe(50);
+  });
+
+  test('accepts a valid partial update', async () => {
+    signedInAs(ADMIN);
+
+    route({
+      profiles: { data: ADMIN, error: null },
+      destinations: {
+        data: { id: 1, price: 0 },
+        error: null,
+      },
+    });
+
+    const res = await request(app)
+      .put('/api/destinations/1')
+      .set('Authorization', 'Bearer t')
+      .send({ price: 0 });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.price).toBe(0);
+  });
+});
