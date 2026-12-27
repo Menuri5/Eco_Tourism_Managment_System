@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Category Card component
  * A photo tile that opens the destinations list already filtered to this category.
  */
@@ -26,9 +26,6 @@ export default function CategoryCard({ category }) {
           <span className="text-3xl" aria-hidden="true">{category.icon}</span>
           <h3 className="mt-1 text-2xl font-extrabold text-white">{category.name}</h3>
         </div>
-        <span className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-bold text-eco-forest">
-          {category.count} places
-        </span>
       </div>
     </Link>
   );
