@@ -4,6 +4,7 @@
 import React, { useState, useMemo } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useDestinations } from '../../context/GlobalDataContext';
+import { useCurrency } from '../../context/CurrencyContext';
 import { HiOutlineMagnifyingGlass, HiStar } from 'react-icons/hi2';
 
 export default function SearchPage() {
@@ -105,3 +106,4 @@ export default function SearchPage() {
     </div>
   );
 }
+
