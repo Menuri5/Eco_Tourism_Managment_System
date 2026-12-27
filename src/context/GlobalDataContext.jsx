@@ -12,6 +12,7 @@ import { destinations as mockDestinations } from '../data/destinations';
 import { categories as mockCategories } from '../data/categories';
 import { guides as mockGuides } from '../data/guides';
 import { campaigns as mockCampaigns } from '../data/campaigns';
+import { localImages } from '../data/localImages';
 
 const GlobalDataContext = createContext(null);
 
@@ -34,8 +35,19 @@ const mapCategory = (c) => {
 };
 
 const mapDestination = (d) => {
-  const image = d.image_url || pickPlaceholder(placeholders.destinations, d.id);
-  const extra = Array.isArray(d.images) ? d.images : [];
+  const imageUrl = d.image_url || '';
+
+  const image = imageUrl ||
+    pickPlaceholder(placeholders.destinations, d.id);
+
+  const galleryImages = [
+    ...new Set(
+      (Array.isArray(d.images) ? d.images : [])
+        .filter(url => typeof url === 'string' && url.trim())
+        .filter(url => url !== imageUrl)
+    ),
+  ];
+
   return {
     id: d.id,
     name: d.name,
@@ -43,12 +55,19 @@ const mapDestination = (d) => {
     categoryId: d.category_id,
     location: d.location,
     district: d.district || '',
-    coordinates: { lat: num(d.lat), lng: num(d.lng) },
+    coordinates: {
+      lat: num(d.lat),
+      lng: num(d.lng),
+    },
     rating: num(d.rating),
     reviewCount: num(d.review_count),
     price: num(d.price),
+
+    imageUrl,
     image,
-    images: [image, ...extra],
+    galleryImages,
+    images: [...new Set([image, ...galleryImages])],
+
     description: d.description,
     highlights: d.highlights || [],
     isFeatured: !!d.is_featured,
@@ -56,6 +75,7 @@ const mapDestination = (d) => {
     environmentalData: d.environmental_data || {},
   };
 };
+
 
 const mapGuide = (g) => ({
   id: g.id,
@@ -137,27 +157,94 @@ const mapCampaign = (c) => {
 };
 
 // â”€â”€â”€ Helpers: page shape -> database fields â”€â”€â”€
+const normalizeDestinationImage = (value) => {
+  const image = String(value ?? '').trim();
+
+  if (!image) return '';
+
+  if (image.startsWith('/images/')) {
+    const filename = image.slice('/images/'.length);
+
+    if (localImages.includes(filename)) {
+      return image;
+    }
+
+    throw new Error(`Invalid local image: ${filename}`);
+  }
+
+  if (/^https?:\/\//i.test(image)) {
+    try {
+      const url = new URL(image);
+
+      if (
+        ['http:', 'https:'].includes(url.protocol) &&
+        url.hostname
+      ) {
+        return image;
+      }
+    } catch {
+      // Invalid external URL
+    }
+  }
+
+  throw new Error(
+    'Please select a valid local image or enter a valid HTTP/HTTPS image URL.'
+  );
+};
+
 const toDbDestination = (x, categories) => {
   const out = {};
+
   if (x.name !== undefined) out.name = x.name;
-  const catId = x.categoryId ?? (x.category ? categories.find((c) => c.name === x.category)?.id : undefined);
+
+  const catId = x.categoryId ??
+    (x.category
+      ? categories.find(c => c.name === x.category)?.id
+      : undefined);
+
   if (catId !== undefined) out.category_id = catId;
+
   if (x.location !== undefined) out.location = x.location;
   if (x.district !== undefined) out.district = x.district || null;
+
   if (x.coordinates) {
     out.lat = x.coordinates.lat;
     out.lng = x.coordinates.lng;
   }
+
   if (x.price !== undefined) out.price = num(x.price);
-  if (isHttp(x.image) && !placeholders.destinations.includes(x.image)) out.image_url = x.image;
-  if (Array.isArray(x.images)) out.images = x.images.filter((u) => isHttp(u) && !placeholders.destinations.includes(u));
-  if (x.description !== undefined) out.description = x.description;
-  if (x.highlights !== undefined) out.highlights = x.highlights;
-  if (x.isFeatured !== undefined) out.is_featured = !!x.isFeatured;
-  if (x.activities !== undefined) out.activities = x.activities;
-  if (x.environmentalData !== undefined) out.environmental_data = x.environmentalData;
+
+  if (x.image !== undefined) {
+    out.image_url = normalizeDestinationImage(x.image);
+  }
+
+  if (Array.isArray(x.images)) {
+    const gallery = x.images
+      .map(normalizeDestinationImage)
+      .filter(Boolean)
+      .filter(image => image !== out.image_url);
+
+    out.images = [...new Set(gallery)];
+  }
+
+  if (x.description !== undefined)
+    out.description = x.description;
+
+  if (x.highlights !== undefined)
+    out.highlights = x.highlights;
+
+  if (x.isFeatured !== undefined)
+    out.is_featured = !!x.isFeatured;
+
+  if (x.activities !== undefined)
+    out.activities = x.activities;
+
+  if (x.environmentalData !== undefined)
+    out.environmental_data = x.environmentalData;
+
   return out;
 };
+
 
 const toDbGuide = (x) => {
   const out = {};
@@ -204,6 +291,7 @@ export function GlobalDataProvider({ children }) {
   const [guides, setGuides] = useState(mockGuides);
   const [campaigns, setCampaigns] = useState(mockCampaigns);
   const [loading, setLoading] = useState(true);
+  const [catalogueReady, setCatalogueReady] = useState(false);
 
   useEffect(() => {
     try {
@@ -220,6 +308,8 @@ export function GlobalDataProvider({ children }) {
 
   
   const loadAll = useCallback(async () => {
+    setLoading(true);
+    setCatalogueReady(false);
     try {
       const [c, d, g, ca] = await Promise.all([
         apiRequest('/categories', { auth: false }),
@@ -248,6 +338,7 @@ export function GlobalDataProvider({ children }) {
       setDestinations(allDestinations.map(mapDestination));
       setGuides(g.data.map(mapGuide));
       setCampaigns(ca.data.map(mapCampaign));
+      setCatalogueReady(true);
     } catch (e) {
       console.warn(
         'EcoLanka API unavailable, showing built-in demo data:',
@@ -271,49 +362,75 @@ export function GlobalDataProvider({ children }) {
   }, [loadAll]);
 
   // â”€â”€â”€ Destinations CRUD â”€â”€â”€
-  const addDestination = useCallback((newItem) => {
-    const tempId = -Date.now();
-    const item = { ...newItem, id: tempId, rating: 0, reviewCount: 0 };
-    setDestinations((prev) => [...prev, item]);
+  const addDestination = useCallback(async (newItem) => {
+    if (!catalogueReady) {
+      throw new Error('Backend data is not ready. Please reload and try again.');
+    }
 
-    save(apiRequest('/destinations', {
+    const res = await apiRequest('/destinations', {
       method: 'POST',
       body: toDbDestination(newItem, categories),
-    }))
-      .then((res) => {
-        const saved = mapDestination({
-          ...res.data,
-          categories: categories.find((c) => c.id === res.data.category_id),
-        });
-        setDestinations((prev) =>
-          prev.map((d) => d.id === tempId
-            ? { ...item, ...saved, image: item.image || saved.image }
-            : d)
-        );
-      })
-      .catch(() => {});
+    });
 
-    return item;
-  }, [categories, save]);
+    const saved = mapDestination({
+      ...res.data,
+      categories: categories.find(
+        c => String(c.id) === String(res.data.category_id)
+      ),
+    });
 
-  const updateDestination = useCallback((id, updates) => {
-    setDestinations((prev) =>
-      prev.map((d) => d.id === id ? { ...d, ...updates } : d)
+    setDestinations(prev => [...prev, saved]);
+
+    return saved;
+  }, [categories, catalogueReady]);
+
+  const updateDestination = useCallback(async (id, updates) => {
+    if (!catalogueReady) {
+      throw new Error('Backend data is not ready. Please reload and try again.');
+    }
+
+    if (!destinations.some(d => String(d.id) === String(id))) {
+      throw new Error('Destination is not available in the loaded data.');
+    }
+
+    const res = await apiRequest(`/destinations/${id}`, {
+      method: 'PUT',
+      body: toDbDestination(updates, categories),
+    });
+
+    const saved = mapDestination({
+      ...res.data,
+      categories: categories.find(
+        c => String(c.id) === String(res.data.category_id)
+      ),
+    });
+
+    setDestinations(prev =>
+      prev.map(d => String(d.id) === String(id) ? saved : d)
     );
-    if (id > 0) {
-      save(apiRequest(`/destinations/${id}`, {
-        method: 'PUT',
-        body: toDbDestination(updates, categories),
-      })).catch(() => {});
-    }
-  }, [categories, save]);
 
-  const deleteDestination = useCallback((id) => {
-    setDestinations((prev) => prev.filter((d) => d.id !== id));
-    if (id > 0) {
-      save(apiRequest(`/destinations/${id}`, { method: 'DELETE' })).catch(() => {});
+    return saved;
+  }, [categories, catalogueReady, destinations]);
+
+  const deleteDestination = useCallback(async (id) => {
+    if (!catalogueReady) {
+      throw new Error('Backend data is not ready. Please reload and try again.');
     }
-  }, [save]);
+
+    if (!destinations.some(d => String(d.id) === String(id))) {
+      throw new Error('Destination is not available in the loaded data.');
+    }
+
+    await apiRequest(`/destinations/${id}`, {
+      method: 'DELETE',
+    });
+
+    setDestinations(prev =>
+      prev.filter(d => String(d.id) !== String(id))
+    );
+  }, [catalogueReady, destinations]);
+
+
 
   const getDestination = useCallback(
     (id) => destinations.find((d) => d.id === Number(id)),
@@ -322,6 +439,7 @@ export function GlobalDataProvider({ children }) {
 
   // â”€â”€â”€ Categories CRUD â”€â”€â”€
   const addCategory = useCallback((newItem) => {
+    setCatalogueReady(false);
     const id = Math.max(0, ...categories.map((c) => c.id)) + 1;
     const item = { ...newItem, id, count: 0 };
     setCategories((prev) => [...prev, item]);
@@ -329,12 +447,14 @@ export function GlobalDataProvider({ children }) {
   }, [categories]);
 
   const updateCategory = useCallback((id, updates) => {
+    setCatalogueReady(false);
     setCategories((prev) =>
       prev.map((c) => c.id === id ? { ...c, ...updates } : c)
     );
   }, []);
 
   const deleteCategory = useCallback((id) => {
+    setCatalogueReady(false);
     setCategories((prev) => prev.filter((c) => c.id !== id));
   }, []);
 
@@ -427,15 +547,26 @@ export function GlobalDataProvider({ children }) {
     [campaigns]
   );
 
+  const synchronizedCategories = catalogueReady
+    ? categories.map(category => ({
+      ...category,
+      count: destinations.filter(
+        destination =>
+          String(destination.categoryId) === String(category.id)
+      ).length,
+    }))
+    : categories;
+
   const value = {
     loading,
+    catalogueReady,
     refresh: loadAll,
     destinations,
     addDestination,
     updateDestination,
     deleteDestination,
     getDestination,
-    categories,
+    categories: synchronizedCategories,
     addCategory,
     updateCategory,
     deleteCategory,
@@ -469,6 +600,7 @@ export function useDestinations() {
     deleteDestination: context.deleteDestination,
     getDestination: context.getDestination,
     loading: context.loading,
+    catalogueReady: context.catalogueReady,
     refresh: context.refresh,
   };
 }

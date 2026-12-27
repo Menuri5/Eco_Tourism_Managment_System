@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Header component for the public site
  */
 import React, { useState } from 'react';
@@ -13,9 +13,9 @@ export default function Header() {
   // (so ANY component in the app can know "is someone logged in?" without passing props manually)
   const { user, isAuthenticated, logout } = useAuth();
   const { notifications, unreadCount, markRead, markAllRead } = useNotifications();
-  
+
   const navigate = useNavigate(); // lets us redirect the user programmatically (e.g. after logout)
-  
+
   // Three separate open/closed toggles — mobile menu, profile dropdown, notifications dropdown
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
@@ -49,12 +49,26 @@ export default function Header() {
     { name: 'Campaigns', path: '/campaigns' },
     { name: 'About', path: '/about' },
   ];
+  const touristLinks = [
+    { name: 'My Favourites', path: '/favourites' },
+    { name: 'My Reviews', path: '/reviews' },
+    { name: 'Recommendations', path: '/recommendations' },
+    { name: 'Search Destinations', path: '/search' },
+    { name: 'Chat History', path: '/chat-history' },
+    { name: 'Activity History', path: '/activity-history' },
+    {
+      name: unreadCount > 0
+        ? `Notifications (${unreadCount})`
+        : 'Notifications',
+      path: '/notifications',
+    },
+  ];
 
   return (
     // sticky top-0 = header stays fixed at the top of the page even when scrolling
     <header className="sticky top-0 z-50 bg-white shadow-sm">
       <nav className="mx-auto flex max-w-7xl items-center justify-between p-6 lg:px-8" aria-label="Global">
-        
+
         {/* ---- Logo (always visible, left side) ---- */}
         <div className="flex lg:flex-1">
           <Link to="/" className="-m-1.5 p-1.5 flex items-center gap-2">
@@ -66,7 +80,7 @@ export default function Header() {
             </span>
           </Link>
         </div>
-        
+
         {/* ---- Hamburger button — ONLY visible on small screens (lg:hidden = hidden on large screens) ---- */}
         <div className="flex lg:hidden">
           <button
@@ -78,7 +92,7 @@ export default function Header() {
             <HiBars3 className="h-6 w-6" aria-hidden="true" />
           </button>
         </div>
-        
+
         {/* ---- Desktop nav links — ONLY visible on large screens (hidden by default, lg:flex shows it) ---- */}
         <div className="hidden lg:flex lg:gap-x-12">
           {navLinks.map((item) => (
@@ -87,7 +101,7 @@ export default function Header() {
             </Link>
           ))}
         </div>
-        
+
         {/* ---- Right side: login state stuff — also desktop only ---- */}
         <div className="hidden lg:flex lg:flex-1 lg:justify-end items-center gap-4">
           {isAuthenticated ? (
@@ -95,8 +109,8 @@ export default function Header() {
             <>
               {/* --- Notification bell + dropdown --- */}
               <div className="relative">
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   className="text-gray-500 hover:text-gray-700 relative p-1"
                   onClick={() => {
                     setNotificationsOpen(!notificationsOpen); // toggle notifications open/closed
@@ -111,7 +125,7 @@ export default function Header() {
                     <span className="absolute top-0 right-0 block h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white" />
                   )}
                 </button>
-                
+
                 {/* Dropdown panel — only rendered when notificationsOpen is true */}
                 {notificationsOpen && (
                   <div className="absolute right-0 z-10 mt-2 w-80 origin-top-right rounded-md bg-white py-2 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
@@ -159,7 +173,7 @@ export default function Header() {
                       )}
                     </div>
                     <Link to="/notifications"
-                      className="block text-center px-4 py-3 text-sm font-medium text-eco-ocean hover:bg-gray-50 border-t border-gray-100" 
+                      className="block text-center px-4 py-3 text-sm font-medium text-eco-ocean hover:bg-gray-50 border-t border-gray-100"
                       onClick={() => setNotificationsOpen(false)} // close dropdown when navigating away
                     >
                       View all notifications
@@ -167,7 +181,7 @@ export default function Header() {
                   </div>
                 )}
               </div>
-              
+
               {/* --- Profile avatar + dropdown --- */}
               <div className="relative">
                 <button
@@ -187,17 +201,50 @@ export default function Header() {
                     alt=""
                   />
                 </button>
-                
+
                 {profileDropdownOpen && (
                   <div className="absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
-                    <Link to="/profile" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Your Profile</Link>
-                    
-                    {/* Dashboard link changes destination based on role -> admin goes to admin dashboard, normal user goes to their own dashboard */}
-                    <Link to={user?.role === 'admin' ? '/admin/dashboard' : '/dashboard'} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Dashboard</Link>
-                    <Link to="/chat-history" onClick={() => setProfileDropdownOpen(false)} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Chat History</Link>
-                    <Link to="/activity-history" onClick={() => setProfileDropdownOpen(false)} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Activity History</Link>
-                    
-                    <button onClick={handleLogout} className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Sign out</button>
+                    <Link
+                      to="/profile"
+                      onClick={() => setProfileDropdownOpen(false)}
+                      className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                    >
+                      Your Profile
+                    </Link>
+
+                    <Link
+                      to={user?.role === 'admin' ? '/admin/dashboard' : '/dashboard'}
+                      onClick={() => setProfileDropdownOpen(false)}
+                      className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                    >
+                      Dashboard
+                    </Link>
+
+                    {user?.role === 'tourist' &&
+                      touristLinks.map((item) => (
+                        <Link
+                          key={item.path}
+                          to={item.path}
+                          onClick={() => setProfileDropdownOpen(false)}
+                          className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        >
+                          {item.name}
+                        </Link>
+                      ))
+                    }
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileDropdownOpen(false);
+                        handleLogout();
+                      }}
+                      className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                    >
+                      Sign out
+                    </button>
+
+
                   </div>
                 )}
               </div>
@@ -218,17 +265,17 @@ export default function Header() {
           )}
         </div>
       </nav>
-      
+
       {/* ---- MOBILE MENU — full-screen slide-in panel, only rendered when mobileMenuOpen is true ---- */}
       {mobileMenuOpen && (
         <div className="lg:hidden" role="dialog" aria-modal="true">
-          
+
           {/* Dark semi-transparent backdrop behind the menu — clicking it closes the menu */}
           <div className="fixed inset-0 z-50 bg-gray-900/80" onClick={() => setMobileMenuOpen(false)}></div>
-          
+
           {/* The actual menu panel, slides in from the right */}
           <div className="fixed inset-y-0 right-0 z-50 w-full overflow-y-auto bg-white px-6 py-6 sm:max-w-sm sm:ring-1 sm:ring-gray-900/10">
-            
+
             {/* Top row: logo + close button */}
             <div className="flex items-center justify-between">
               <Link to="/" className="-m-1.5 p-1.5 flex items-center gap-2">
@@ -245,10 +292,10 @@ export default function Header() {
                 <HiXMark className="h-6 w-6" aria-hidden="true" />
               </button>
             </div>
-            
+
             <div className="mt-6 flow-root">
               <div className="-my-6 divide-y divide-gray-500/10"> {/* divide-y = horizontal line between the 2 sections below */}
-                
+
                 {/* Section 1: main nav links */}
                 <div className="space-y-2 py-6">
                   {navLinks.map((item) => (
@@ -262,7 +309,7 @@ export default function Header() {
                     </Link>
                   ))}
                 </div>
-                
+
                 {/* Section 2: auth links — same logged-in/logged-out logic as desktop, just laid out differently for mobile */}
                 <div className="py-6">
                   {isAuthenticated ? (
@@ -281,19 +328,18 @@ export default function Header() {
                       >
                         Dashboard
                       </Link>
-                      <Link
-                        to="/chat-history"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="-mx-3 block rounded-lg px-3 py-2.5 text-base font-semibold leading-7 text-gray-900 hover:bg-gray-50"
-                      >
-                        Chat History
-                      </Link>                      <Link
-                        to="/activity-history"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="-mx-3 block rounded-lg px-3 py-2.5 text-base font-semibold leading-7 text-gray-900 hover:bg-gray-50"
-                      >
-                        Activity History
-                      </Link>
+                      {user?.role === 'tourist' &&
+                        touristLinks.map((item) => (
+                          <Link
+                            key={item.path}
+                            to={item.path}
+                            onClick={() => setMobileMenuOpen(false)}
+                            className="-mx-3 block rounded-lg px-3 py-2.5 text-base font-semibold leading-7 text-gray-900 hover:bg-gray-50"
+                          >
+                            {item.name}
+                          </Link>
+                        ))
+                      }
                       <button
                         onClick={() => { handleLogout(); setMobileMenuOpen(false); }} // logs out AND closes menu, in one click
                         className="-mx-3 block w-full text-left rounded-lg px-3 py-2.5 text-base font-semibold leading-7 text-gray-900 hover:bg-gray-50"

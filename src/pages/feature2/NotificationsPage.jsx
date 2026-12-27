@@ -22,6 +22,7 @@ export default function NotificationsPage() {
   } = useNotifications();
 
   const [filter, setFilter] = useState('all');
+  const [markingReadId, setMarkingReadId] = useState(null);
 
   const filteredNotifications = notifications.filter((notification) =>
     filter === 'unread' ? !notification.is_read : true
@@ -35,6 +36,20 @@ export default function NotificationsPage() {
       navigate(notification.link || '/notifications');
     } catch (error) {
       console.error('Open notification error:', error);
+    }
+  };
+
+  const handleMarkRead = async (id) => {
+    if (markingReadId !== null) return;
+
+    setMarkingReadId(id);
+
+    try {
+      await markRead(id);
+    } catch (error) {
+      console.error('Mark notification as read error:', error);
+    } finally {
+      setMarkingReadId(null);
     }
   };
 
@@ -125,9 +140,8 @@ export default function NotificationsPage() {
           filteredNotifications.map((notification) => (
             <div
               key={notification.id}
-              className={`${getBgColor(notification)} border ${
-                notification.is_read ? 'border-gray-200' : 'border-transparent'
-              } p-5 rounded-xl shadow-sm flex items-start gap-4 transition-colors`}
+              className={`${getBgColor(notification)} border ${notification.is_read ? 'border-gray-200' : 'border-transparent'
+                } p-5 rounded-xl shadow-sm flex items-start gap-4 transition-colors`}
             >
               <div className="flex-shrink-0 mt-1">
                 {getIcon(notification.type)}
@@ -135,9 +149,8 @@ export default function NotificationsPage() {
 
               <div className="flex-grow min-w-0">
                 <div className="flex justify-between items-start gap-3 mb-1">
-                  <h3 className={`font-bold ${
-                    notification.is_read ? 'text-gray-700' : 'text-gray-900'
-                  }`}>
+                  <h3 className={`font-bold ${notification.is_read ? 'text-gray-700' : 'text-gray-900'
+                    }`}>
                     {notification.title}
                   </h3>
 
@@ -146,9 +159,8 @@ export default function NotificationsPage() {
                   </span>
                 </div>
 
-                <p className={`text-sm ${
-                  notification.is_read ? 'text-gray-500' : 'text-gray-700'
-                }`}>
+                <p className={`text-sm ${notification.is_read ? 'text-gray-500' : 'text-gray-700'
+                  }`}>
                   {notification.message}
                 </p>
 
@@ -161,9 +173,17 @@ export default function NotificationsPage() {
                   </button>
 
                   {!notification.is_read && (
-                    <span className="text-xs text-eco-ocean font-medium">
-                      Unread
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleMarkRead(notification.id)}
+                      disabled={markingReadId !== null}
+                      className="text-sm font-medium text-gray-600 hover:text-eco-ocean flex items-center disabled:opacity-50"
+                    >
+                      <HiOutlineCheck className="mr-1" />
+                      {markingReadId === notification.id
+                        ? 'Marking...'
+                        : 'Mark as read'}
+                    </button>
                   )}
                 </div>
               </div>

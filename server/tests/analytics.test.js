@@ -34,16 +34,20 @@ const nowIso = new Date().toISOString();
 
 // Table data the analytics queries read
 const TABLES = {
-  profiles: { data: [
-    { country: 'Sri Lanka', user_type: 'tourist', created_at: nowIso },
-    { country: 'Sri Lanka', user_type: 'tourist', created_at: nowIso },
-    { country: 'Germany', user_type: 'admin', created_at: '2020-01-05T00:00:00Z' },
-    { country: null, user_type: 'tourist', created_at: nowIso },
-  ], count: 4, error: null },
-  destinations: { data: [
-    { id: 1, name: 'Yala', category_id: 1, rating: 4.8, review_count: 10 },
-    { id: 2, name: 'Mirissa', category_id: 2, rating: 4.6, review_count: 4 },
-  ], count: 2, error: null },
+  profiles: {
+    data: [
+      { country: 'Sri Lanka', user_type: 'tourist', created_at: nowIso },
+      { country: 'Sri Lanka', user_type: 'tourist', created_at: nowIso },
+      { country: 'Germany', user_type: 'admin', created_at: '2020-01-05T00:00:00Z' },
+      { country: null, user_type: 'tourist', created_at: nowIso },
+    ], count: 4, error: null
+  },
+  destinations: {
+    data: [
+      { id: 1, name: 'Yala', category_id: 1, rating: 4.8, review_count: 10 },
+      { id: 2, name: 'Mirissa', category_id: 2, rating: 4.6, review_count: 4 },
+    ], count: 2, error: null
+  },
   favourites: { data: [{ destination_id: 1 }, { destination_id: 1 }, { destination_id: 2 }], count: 3, error: null },
   reviews: { data: [{ created_at: nowIso, status: 'approved' }], count: 1, error: null },
   campaigns: { data: [{ raised: 100, donors: 3, goal: 500 }, { raised: 50, donors: 2, goal: 100 }], count: 2, error: null },
@@ -55,6 +59,7 @@ const TABLES = {
 const routeTables = (tables = TABLES) => {
   mockFrom.mockImplementation((table) => {
     const b = builder(tables[table] || { data: [], count: 0, error: null });
+    b.not = jest.fn().mockReturnValue(b);
     if (table === 'profiles') {
       // verifyToken loads the session user through .single()
       b.single = mockProfileSingle;
@@ -172,5 +177,94 @@ describe('helpers', () => {
     expect(s.totalCalls).toBe(2);
     expect(s.errorRate).toBe(50);
     expect(s.avgResponseMs).toBe(30);
+  });
+});
+describe('Admin dashboard recent activity', () => {
+  test('returns the latest five activity events in descending order', async () => {
+    signedInAs(ADMIN);
+
+    routeTables({
+      ...TABLES,
+
+      profiles: {
+        ...TABLES.profiles,
+        data: [
+          { created_at: '2026-12-20T08:00:00Z' },
+          { created_at: '2026-12-21T08:00:00Z' },
+          { created_at: '2026-12-22T08:00:00Z' },
+        ],
+      },
+
+      destinations: {
+        ...TABLES.destinations,
+        data: [
+          {
+            id: 1,
+            name: 'Yala',
+            category_id: 1,
+            created_at: '2026-12-24T08:00:00Z',
+          },
+          {
+            id: 2,
+            name: 'Mirissa',
+            category_id: 2,
+            created_at: '2026-12-19T08:00:00Z',
+          },
+        ],
+      },
+
+      reviews: {
+        ...TABLES.reviews,
+        data: [
+          {
+            created_at: '2026-12-23T08:00:00Z',
+            status: 'approved',
+          },
+        ],
+      },
+    });
+
+    const res = await auth(
+      request(app).get('/api/admin/analytics')
+    );
+
+    expect(res.status).toBe(200);
+
+    const activities = res.body.data.recentActivity;
+
+    expect(activities).toHaveLength(5);
+
+    expect(activities[0]).toMatchObject({
+      type: 'destination',
+      message: 'Destination added: Yala',
+    });
+
+    expect(activities[1].type).toBe('review');
+
+    const timestamps = activities.map(
+      (activity) => Date.parse(activity.timestamp)
+    );
+
+    expect(timestamps).toEqual(
+      [...timestamps].sort((a, b) => b - a)
+    );
+  });
+
+  test('returns an empty activity list when no events exist', async () => {
+    signedInAs(ADMIN);
+
+    routeTables({
+      ...TABLES,
+      profiles: { data: [], count: 0, error: null },
+      destinations: { data: [], count: 0, error: null },
+      reviews: { data: [], count: 0, error: null },
+    });
+
+    const res = await auth(
+      request(app).get('/api/admin/analytics')
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.recentActivity).toEqual([]);
   });
 });

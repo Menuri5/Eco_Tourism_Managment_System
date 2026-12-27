@@ -1,4 +1,4 @@
-﻿/**
+/**
  * AdminDashboardPage - live overview for administrators.
  * All numbers come from GET /api/admin/analytics (real database counts).
  */
@@ -15,6 +15,7 @@ import {
   HiOutlineMap,
   HiOutlineChatBubbleLeftRight,
   HiOutlineCurrencyDollar,
+  HiOutlineMegaphone,
   HiOutlineBellAlert,
   HiOutlineExclamationTriangle,
   HiOutlineShieldCheck,
@@ -27,15 +28,40 @@ const AdminDashboardPage = () => {
     return <DataState loading={loading} error={error || (!data ? 'No data' : '')} onRetry={reload} />;
   }
 
-  const { stats, trends, categoryPopularity, topDestinations } = data;
+  const {
+    stats,
+    trends,
+    categoryPopularity,
+    topDestinations,
+    recentActivity = null,
+  } = data;
+
+  const activityColors = {
+    user: 'bg-eco-ocean',
+    destination: 'bg-eco-forest',
+    review: 'bg-orange-500',
+  };
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
-      <h1 className="text-2xl font-bold text-gray-800 mb-6">Admin Dashboard</h1>
+    <div className="p-3 sm:p-6 bg-gray-50 min-h-screen">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <h1 className="text-2xl font-bold text-gray-800">
+          Admin Dashboard
+        </h1>
 
-      
+        <button
+          type="button"
+          onClick={() => reload()}
+          disabled={loading}
+          className="px-4 py-2 rounded-lg bg-eco-ocean text-white hover:bg-cyan-800 disabled:opacity-50"
+        >
+          {loading ? 'Loading...' : 'Refresh Data'}
+        </button>
+      </div>
+
+
       {/* Headline numbers */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
         <StatCard
           title="Total Users"
           value={stats.totalUsers.toLocaleString()}
@@ -55,6 +81,17 @@ const AdminDashboardPage = () => {
           title="Campaign Funds Raised"
           value={`LKR ${Number(stats.totalRaised).toLocaleString()}`}
           icon={<HiOutlineCurrencyDollar className="w-6 h-6 text-eco-ocean" />}
+        />
+        <StatCard
+          title="Active Campaigns"
+          value={stats.activeCampaigns.toLocaleString()}
+          icon={<HiOutlineMegaphone className="w-6 h-6 text-eco-ocean" />}
+        />
+
+        <StatCard
+          title="Pending Reviews"
+          value={stats.pendingReviews.toLocaleString()}
+          icon={<HiOutlineChatBubbleLeftRight className="w-6 h-6 text-eco-ocean" />}
         />
       </div>
 
@@ -88,38 +125,6 @@ const AdminDashboardPage = () => {
           icon={<HiOutlineClock className="w-6 h-6 text-eco-ocean" />}
         />
       </div>
-
-              {/* Conservation Alerts Statistics */}
-      <h2 className="text-lg font-semibold text-gray-800 mb-4">
-        Conservation Alerts Overview
-      </h2>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <StatCard
-          title="Total Alerts"
-          value={(stats.totalAlerts ?? 0).toLocaleString()}
-          icon={<HiOutlineBellAlert className="w-6 h-6 text-eco-ocean" />}
-        />
-
-        <StatCard
-          title="Active Alerts"
-          value={(stats.activeAlerts ?? 0).toLocaleString()}
-          icon={<HiOutlineShieldCheck className="w-6 h-6 text-eco-ocean" />}
-        />
-
-        <StatCard
-          title="Critical Alerts"
-          value={(stats.criticalAlerts ?? 0).toLocaleString()}
-          icon={<HiOutlineExclamationTriangle className="w-6 h-6 text-eco-ocean" />}
-        />
-
-        <StatCard
-          title="Expired Alerts"
-          value={(stats.expiredAlerts ?? 0).toLocaleString()}
-          icon={<HiOutlineClock className="w-6 h-6 text-eco-ocean" />}
-        />
-      </div>
-      
 
       {/* Reviews waiting for moderation */}
       {stats.pendingReviews > 0 && (
@@ -166,6 +171,100 @@ const AdminDashboardPage = () => {
             </ResponsiveContainer>
           </div>
         </div>
+      </div>
+      {/* Destinations by Category */}
+      <div className="bg-white p-4 sm:p-6 rounded-xl shadow-md mb-8 min-w-0">
+        <h2 className="text-lg font-semibold mb-4 text-gray-800">
+          Destinations by Category
+        </h2>
+
+        {categoryPopularity.length === 0 ? (
+          <p className="text-sm text-gray-500">
+            No category data available.
+          </p>
+        ) : (
+          <div
+            className="w-full"
+            style={{
+              height: Math.max(280, categoryPopularity.length * 45)
+            }}
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={categoryPopularity}
+                layout="vertical"
+                margin={{ top: 10, right: 20, bottom: 10, left: 10 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" />
+
+                <XAxis
+                  type="number"
+                  allowDecimals={false}
+                />
+
+                <YAxis
+                  type="category"
+                  dataKey="category"
+                  width={125}
+                  tick={{ fontSize: 11 }}
+                />
+
+                <Tooltip />
+                <Legend />
+
+                <Bar
+                  dataKey="destinations"
+                  name="Destinations"
+                  fill="#15803D"
+                  radius={[0, 4, 4, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </div>
+
+      {/* Recent Activity */}
+      <div className="bg-white p-4 sm:p-6 rounded-xl shadow-md mb-8">
+
+        <h2 className="text-lg font-semibold mb-4 text-gray-800">
+          Recent Activity
+        </h2>
+
+        {recentActivity === null ? (
+          <p className="text-sm text-gray-500">
+            Recent activity is currently unavailable.
+          </p>
+        ) : recentActivity.length === 0 ? (
+          <p className="text-sm text-gray-500">
+            No recent activity found.
+          </p>
+        ) : (
+          <ul className="space-y-4">
+            {recentActivity.map((activity, index) => (
+              <li
+                key={`${activity.type}-${activity.timestamp}-${index}`}
+                className="flex items-start gap-3 text-sm"
+              >
+                <span
+                  className={`w-2 h-2 mt-1.5 rounded-full flex-shrink-0 ${activityColors[activity.type] || 'bg-gray-400'
+                    }`}
+                />
+
+                <div>
+                  <p className="font-medium text-gray-700">
+                    {activity.message}
+                  </p>
+
+                  <p className="text-xs text-gray-500 mt-1">
+                    {new Date(activity.timestamp).toLocaleString('en-GB')}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+
       </div>
 
       {/* Top destinations + quick actions */}

@@ -22,6 +22,68 @@ async function rows(table, columns) {
   return data || [];
 }
 
+// Load the latest records for the admin activity feed.
+async function recentRows(table, columns) {
+  const { data, error } = await supabase
+    .from(table)
+    .select(columns)
+    .order('created_at', {
+      ascending: false,
+      nullsFirst: false,
+    })
+    .limit(5);
+
+  if (error) throw fail(error.message);
+
+  return data || [];
+}
+
+async function getRecentActivity() {
+  try {
+    const [recentUsers, recentDestinations, recentReviews] =
+      await Promise.all([
+        recentRows('profiles', 'created_at'),
+        recentRows('destinations', 'name, created_at'),
+        recentRows('reviews', 'created_at'),
+      ]);
+
+    const activity = [
+      ...recentUsers.map((user) => ({
+        type: 'user',
+        message: 'New user account registered.',
+        timestamp: user.created_at,
+      })),
+
+      ...recentDestinations.map((destination) => ({
+        type: 'destination',
+        message: `Destination added: ${destination.name}`,
+        timestamp: destination.created_at,
+      })),
+
+      ...recentReviews.map((review) => ({
+        type: 'review',
+        message: 'New review submitted.',
+        timestamp: review.created_at,
+      })),
+    ];
+
+    return activity
+      .filter((item) =>
+        Number.isFinite(Date.parse(item.timestamp))
+      )
+      .sort(
+        (a, b) =>
+          Date.parse(b.timestamp) - Date.parse(a.timestamp)
+      )
+      .slice(0, 5);
+
+  } catch {
+    console.warn('Admin recent activity unavailable.');
+
+    return null;
+  }
+}
+
 // The last n calendar months, oldest first
 function lastMonths(n, now = new Date()) {
   const out = [];
@@ -237,9 +299,9 @@ const getAnalytics = async (_req, res) => {
 
     const averageRating = rated.length
       ? +(
-          rated.reduce((s, d) => s + Number(d.rating || 0), 0) /
-          rated.length
-        ).toFixed(1)
+        rated.reduce((s, d) => s + Number(d.rating || 0), 0) /
+        rated.length
+      ).toFixed(1)
       : 0;
 
     // New users this week
@@ -250,6 +312,8 @@ const getAnalytics = async (_req, res) => {
         p.created_at &&
         new Date(p.created_at).getTime() >= last7
     ).length;
+
+    const recentActivity = await getRecentActivity();
 
     // Send dashboard response
     res.json({
@@ -292,6 +356,7 @@ const getAnalytics = async (_req, res) => {
         topDestinations,
         touristOrigins,
         usersByRole,
+        recentActivity,
       },
     });
   } catch (err) {
