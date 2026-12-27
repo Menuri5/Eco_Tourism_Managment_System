@@ -8,6 +8,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useDestinations, useGuides } from '../../context/GlobalDataContext';
 import { useAuth } from '../../context/AuthContext';
+import { useCurrency } from '../../context/CurrencyContext';
 import { apiRequest } from '../../api/api';
 import { placeholders } from '../../assets/placeholder';
 import {

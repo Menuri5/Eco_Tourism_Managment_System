@@ -1,4 +1,4 @@
-/**
+﻿/**
  * CategoriesPage - Browse destinations by categories.
  */
 import PageHeader from '../../components/PageHeader';
@@ -29,7 +29,6 @@ export default function CategoriesPage() {
               <p className="text-white/90 text-sm mb-3 line-clamp-2">{category.description}</p>
               {/* Destination counter with an animated directional arrow */}
               <div className="flex items-center text-white/80 text-sm font-medium">
-                <span>{category.count} Destinations</span>
                 <svg className="w-4 h-4 ml-2 group-hover:translate-x-2 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
                 </svg>

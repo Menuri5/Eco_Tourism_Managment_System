@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDestinations } from '../../context/GlobalDataContext';
+import { useCurrency } from '../../context/CurrencyContext';
 import { apiRequest } from '../../api/api';
 import { HiStar, HiOutlineSparkles } from 'react-icons/hi2';
 

@@ -2,12 +2,15 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { supabase } from './supabaseClient';
+import { useDestinations } from './context/GlobalDataContext';
 
 export default function TouristMap() {
   const mapRef = useRef(null);
+  const { destinations } = useDestinations();
 
   useEffect(() => {
+    if (!mapRef.current) return;
+
     const map = L.map(mapRef.current).setView(
       [7.8731, 80.7718],
       7
@@ -39,46 +42,43 @@ export default function TouristMap() {
       popupAnchor: [0, -40]
     });
 
-    async function loadPlaces() {
-      const { data, error } = await supabase
-        .from('tourist_places')
-        .select('*');
+    (destinations || []).forEach((place) => {
+      const lat = Number(place.coordinates?.lat);
+      const lng = Number(place.coordinates?.lng);
 
-      if (error) {
-        console.error('Supabase error:', error.message);
+      if (
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lng) ||
+        lat < -90 ||
+        lat > 90 ||
+        lng < -180 ||
+        lng > 180 ||
+        (lat === 0 && lng === 0)
+      ) {
         return;
       }
 
-      data?.forEach((place) => {
-        const lat = Number(place.latitude);
-        const lng = Number(place.longitude);
+      const popup = document.createElement('div');
 
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-          return;
-        }
+      const title = document.createElement('b');
+      title.textContent = place.name || 'Tourist destination';
 
-        const popup = document.createElement('div');
+      const location = document.createElement('p');
+      location.textContent = place.location || '';
 
-        const title = document.createElement('b');
-        title.textContent = place.name || 'Tourist destination';
+      const description = document.createElement('p');
+      description.textContent =
+        place.description || 'No description available';
 
-        const description = document.createElement('p');
-        description.textContent = place.description || '';
+      popup.append(title, location, description);
 
-        popup.append(title, description);
-
-        L.marker([lat, lng], { icon: redIcon })
-          .addTo(map)
-          .bindPopup(
-  `<b>${place.location}</b><br>${place.description || 'No description available'}`
-);
-      });
-    }
-
-    loadPlaces();
+      L.marker([lat, lng], { icon: redIcon })
+        .addTo(map)
+        .bindPopup(popup);
+    });
 
     return () => map.remove();
-  }, []);
+  }, [destinations]);
 
   return (
     <div
@@ -91,4 +91,3 @@ export default function TouristMap() {
     />
   );
 }
-

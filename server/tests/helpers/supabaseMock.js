@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Shared test doubles for the Supabase client.
  *
  * The controllers use the PostgREST builder style (`from(...).select(...).eq(...)`),
@@ -10,7 +10,7 @@
 
 const CHAIN_METHODS = [
   'select', 'eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'like', 'ilike', 'is', 'in',
-  'contains', 'or', 'order', 'range', 'limit', 'insert', 'update', 'upsert',
+  'contains', 'not', 'or', 'order', 'range', 'limit', 'insert', 'update', 'upsert',
   'delete', 'match',
 ];
 
